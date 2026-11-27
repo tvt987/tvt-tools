@@ -87,7 +87,7 @@ export function SchemaForgeTool({ lang }: { lang: Lang }) {
   return (
     <div>
       <ToolHeader
-        code="06"
+        code="07"
         accent="cyan"
         title={t(lang, 'Schema Forge (TS / C# .NET 10 / Pydantic / Zod)', 'Schema Forge & JSONPath Studio')}
         subtitle={t(

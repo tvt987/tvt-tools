@@ -114,7 +114,7 @@ export function DesignTokensTool({ lang }: { lang: Lang }) {
   return (
     <div>
       <ToolHeader
-        code="10"
+        code="11"
         accent="cyan"
         title={t(lang, 'Bảng Màu OKLCH 11 Sắc Độ, WCAG AAA & Tailwind v4', 'OKLCH Palette, WCAG AAA & Tailwind v4 Tokens')}
         subtitle={t(

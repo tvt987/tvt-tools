@@ -92,7 +92,7 @@ export function RegexLabTool({ lang }: { lang: Lang }) {
   return (
     <div>
       <ToolHeader
-        code="08"
+        code="09"
         accent="cyan"
         title={t(lang, 'Trình Gỡ Lỗi Regex & Cảnh Báo ReDoS', 'Visual Regex & ReDoS Security Lab')}
         subtitle={t(

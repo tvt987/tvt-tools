@@ -63,7 +63,7 @@ export function CommandPalette({
     const sysItems: CommandItem[] = [
       {
         id: 'sys-overview',
-        label: t(lang, 'Tổng quan Bộ Công Cụ (10 Engines)', 'Suite Overview Hub (10 Engines)'),
+        label: t(lang, 'Tổng quan Bộ Công Cụ (12 Engines)', 'Suite Overview Hub (12 Engines)'),
         hint: '#/',
         group: t(lang, 'Hệ thống', 'Workspace'),
         action: () => {
@@ -158,8 +158,8 @@ export function CommandPalette({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t(
               lang,
-              'Tìm công cụ (VD: vietqr, gross, jwt, erd, oklch)...',
-              'Jump to any tool or action (e.g. vietqr, gross, jwt, erd, oklch)...',
+              'Tìm công cụ (VD: vietqr, b2b, diff, sla, jwt, erd)...',
+              'Jump to any tool or action (e.g. vietqr, b2b, diff, sla, jwt, erd)...',
             )}
             className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
@@ -223,7 +223,7 @@ export function CommandPalette({
 
         <div className="flex items-center justify-between px-4 py-2 text-[11px] font-mono-num text-[var(--text-muted)] hairline-t bg-[var(--bg-elevated)]/60">
           <span>↑↓ Navigate · ↵ Open · Esc Close</span>
-          <span>TVT PRO TOOLS v1.0</span>
+          <span>TVT PRO TOOLS v2.0</span>
         </div>
       </div>
     </div>

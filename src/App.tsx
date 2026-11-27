@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   TOOLS_META,
   getToolBySlug,
@@ -8,7 +8,6 @@ import {
   type ToolCategory,
   type ToolSlug,
 } from './i18n/toolsMeta';
-import { CommandPalette } from './components/CommandPalette';
 import {
   IconArrowRight,
   IconClose,
@@ -20,16 +19,46 @@ import {
   ToolIcon,
 } from './components/Icons';
 import { SegmentedTabs } from './components/UiPrimitives';
-import { VietQrProTool } from './tools/VietQrProTool';
-import { GrossNetVnTool } from './tools/GrossNetVnTool';
-import { InvoiceA4Tool } from './tools/InvoiceA4Tool';
-import { ImageStudioTool } from './tools/ImageStudioTool';
-import { FinanceLabTool } from './tools/FinanceLabTool';
-import { SchemaForgeTool } from './tools/SchemaForgeTool';
-import { CryptoLabTool } from './tools/CryptoLabTool';
-import { RegexLabTool } from './tools/RegexLabTool';
-import { SqlStudioTool } from './tools/SqlStudioTool';
-import { DesignTokensTool } from './tools/DesignTokensTool';
+
+const CommandPalette = lazy(() =>
+  import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette })),
+);
+const VietQrProTool = lazy(() =>
+  import('./tools/VietQrProTool').then((m) => ({ default: m.VietQrProTool })),
+);
+const GrossNetVnTool = lazy(() =>
+  import('./tools/GrossNetVnTool').then((m) => ({ default: m.GrossNetVnTool })),
+);
+const InvoiceA4Tool = lazy(() =>
+  import('./tools/InvoiceA4Tool').then((m) => ({ default: m.InvoiceA4Tool })),
+);
+const ImageStudioTool = lazy(() =>
+  import('./tools/ImageStudioTool').then((m) => ({ default: m.ImageStudioTool })),
+);
+const FinanceLabTool = lazy(() =>
+  import('./tools/FinanceLabTool').then((m) => ({ default: m.FinanceLabTool })),
+);
+const FreelanceB2bTool = lazy(() =>
+  import('./tools/FreelanceB2bTool').then((m) => ({ default: m.FreelanceB2bTool })),
+);
+const SchemaForgeTool = lazy(() =>
+  import('./tools/SchemaForgeTool').then((m) => ({ default: m.SchemaForgeTool })),
+);
+const CryptoLabTool = lazy(() =>
+  import('./tools/CryptoLabTool').then((m) => ({ default: m.CryptoLabTool })),
+);
+const RegexLabTool = lazy(() =>
+  import('./tools/RegexLabTool').then((m) => ({ default: m.RegexLabTool })),
+);
+const SqlStudioTool = lazy(() =>
+  import('./tools/SqlStudioTool').then((m) => ({ default: m.SqlStudioTool })),
+);
+const DesignTokensTool = lazy(() =>
+  import('./tools/DesignTokensTool').then((m) => ({ default: m.DesignTokensTool })),
+);
+const ApiDiffLabTool = lazy(() =>
+  import('./tools/ApiDiffLabTool').then((m) => ({ default: m.ApiDiffLabTool })),
+);
 
 function parseHashRoute(): ToolSlug | null {
   const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0].trim();
@@ -55,6 +84,27 @@ function getInitialLang(): Lang {
     // ignore
   }
   return 'vi';
+}
+
+function ToolLoadingFallback({ lang }: { lang: Lang }) {
+  return (
+    <div
+      className="surface-panel rounded-xl p-6 space-y-4 animate-pulse"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="h-5 w-40 rounded bg-[var(--bg-elevated)]" />
+      <div className="h-8 w-80 max-w-full rounded bg-[var(--bg-elevated)]" />
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className="h-20 rounded-lg bg-[var(--bg-elevated)]" />
+        ))}
+      </div>
+      <div className="text-xs font-mono-num text-[var(--text-muted)]">
+        {t(lang, 'Đang nạp module công cụ...', 'Loading precision engine chunk...')}
+      </div>
+    </div>
+  );
 }
 
 export function App() {
@@ -156,11 +206,13 @@ export function App() {
       case 'invoice-a4': return <InvoiceA4Tool lang={lang} />;
       case 'image-studio': return <ImageStudioTool lang={lang} />;
       case 'finance-lab': return <FinanceLabTool lang={lang} />;
+      case 'freelance-b2b-calc': return <FreelanceB2bTool lang={lang} />;
       case 'schema-forge': return <SchemaForgeTool lang={lang} />;
       case 'crypto-lab': return <CryptoLabTool lang={lang} />;
       case 'regex-lab': return <RegexLabTool lang={lang} />;
       case 'sql-studio': return <SqlStudioTool lang={lang} />;
       case 'design-tokens': return <DesignTokensTool lang={lang} />;
+      case 'api-diff-lab': return <ApiDiffLabTool lang={lang} />;
       default: return null;
     }
   };
@@ -185,7 +237,7 @@ export function App() {
               TVT PRO TOOLS
             </div>
             <div className="font-mono-num text-[10px] text-[var(--text-muted)] mt-0.5">
-              10 ENGINES · v1.0
+              12 ENGINES · v2.0
             </div>
           </div>
         </button>
@@ -215,7 +267,7 @@ export function App() {
             }`}
           >
             <IconGrid className="w-4 h-4 shrink-0" />
-            <span>{t(lang, 'Tổng Quan Bộ 10 Công Cụ', 'Suite Overview Hub')}</span>
+            <span>{t(lang, 'Tổng Quan Bộ 12 Công Cụ', 'Suite Overview Hub')}</span>
           </button>
         </div>
 
@@ -223,7 +275,7 @@ export function App() {
         <div>
           <div className="px-2.5 mb-1.5 flex items-center justify-between">
             <span className="font-mono-num text-[10px] font-semibold uppercase tracking-wider text-amber-500">
-              {t(lang, '01–05 Kinh Doanh', '01–05 Business')}
+              {t(lang, '01–06 Kinh Doanh', '01–06 Business')}
             </span>
           </div>
           <div className="space-y-0.5">
@@ -258,7 +310,7 @@ export function App() {
         <div>
           <div className="px-2.5 mb-1.5 flex items-center justify-between">
             <span className="font-mono-num text-[10px] font-semibold uppercase tracking-wider text-cyan-500">
-              {t(lang, '06–10 Kỹ Thuật', '06–10 Engineering')}
+              {t(lang, '07–12 Kỹ Thuật', '07–12 Engineering')}
             </span>
           </div>
           <div className="space-y-0.5">
@@ -293,7 +345,10 @@ export function App() {
       {/* Sidebar Footer */}
       <div className="p-3 hairline-t bg-[var(--bg-elevated)]/40 text-[11px] text-[var(--text-muted)] space-y-1.5 shrink-0">
         <div className="flex items-center justify-between font-mono-num">
-          <span className="text-emerald-500">● 100% LOCAL</span>
+          <span className="inline-flex items-center gap-1.5 text-emerald-500">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" aria-hidden="true" />
+            100% LOCAL
+          </span>
           <a
             href="https://github.com/tvt987/tvt-tools"
             target="_blank"
@@ -400,7 +455,9 @@ export function App() {
         {/* Workspace Canvas */}
         <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 py-5 sm:py-6">
           {activeSlug ? (
-            renderActiveTool()
+            <Suspense fallback={<ToolLoadingFallback lang={lang} />}>
+              {renderActiveTool()}
+            </Suspense>
           ) : (
             <div className="space-y-6">
               {/* Flagship Editorial Overview Hero */}
@@ -417,29 +474,29 @@ export function App() {
                 <div className="relative flex flex-col lg:flex-row lg:items-end justify-between gap-5">
                   <div className="max-w-2xl">
                     <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-amber-500/35 bg-amber-500/10 font-mono-num text-[11px] font-semibold text-amber-500 uppercase tracking-wider mb-3">
-                      <span>TVT STUDIO · FLAGSHIP PRECISION SUITE</span>
+                      <span>TVT STUDIO · PRO TOOLS v2.0</span>
                     </div>
                     <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-[var(--text-primary)] leading-[1.12]">
                       {t(
                         lang,
-                        '10 Công Cụ Kinh Doanh & Kỹ Thuật Chạy 100% Trên Trình Duyệt',
-                        '10 Local-First Business & Engineering Precision Engines',
+                        '12 Công Cụ Kinh Doanh & Kỹ Thuật Chạy 100% Trên Trình Duyệt',
+                        '12 Local-First Business & Engineering Precision Engines',
                       )}
                     </h1>
                     <p className="text-sm text-[var(--text-secondary)] mt-2.5 leading-relaxed">
                       {t(
                         lang,
-                        'VietQR EMVCo CRC16, Lương Gross-Net Luật 109/2025, Hóa đơn A4 PDF, Nén ảnh WebP Canvas, Lịch vay & Startup Runway, Codegen TS/C# 10/Pydantic, WebCrypto JWT, Regex ReDoS, SQL ERD và OKLCH WCAG AAA.',
-                        'VietQR EMVCo CRC16, Vietnam 2026 PIT Law 109/2025, A4 PDF Invoice, Canvas WebP Studio, Mortgage & Runway, TS/C# 10/Pydantic Codegen, WebCrypto JWT, Regex ReDoS Guard, SQL SVG ERD & OKLCH WCAG AAA.',
+                        'VietQR EMVCo CRC16, Lương Gross-Net Luật 109/2025, Hóa đơn A4 PDF, Nén ảnh WebP, Lịch vay & Startup, Tính Rate B2B FX/Deel, Schema Forge, WebCrypto JWT, Regex ReDoS, SQL ERD, OKLCH WCAG AAA và API Diff & Thác SLA P99.',
+                        'VietQR EMVCo CRC16, Vietnam 2026 PIT Law 109/2025, A4 PDF Invoice, Canvas WebP, Mortgage & Runway, Remote B2B FX/Deel Margin, TS/C# 10/Pydantic Codegen, WebCrypto JWT, Regex ReDoS, SQL SVG ERD, OKLCH WCAG AAA & JSON/OpenAPI Diff + SLA Waterfall.',
                       )}
                     </p>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 shrink-0">
                     {[
-                      ['10', t(lang, 'Công cụ VIP PRO', 'Precision Engines'), 'text-amber-500'],
+                      ['12', t(lang, 'Công cụ VIP PRO', 'Precision Engines'), 'text-amber-500'],
                       ['0 KB', t(lang, 'Gửi lên Server', 'Uploaded to Cloud'), 'text-emerald-500'],
-                      ['2026', t(lang, 'Luật 109/2025 VN', 'Law 109 & EMVCo'), 'text-cyan-500'],
+                      ['v2.0', t(lang, 'Lazy Split & Law 109', 'Lazy Split & SLA'), 'text-cyan-500'],
                       ['Ctrl+K', t(lang, 'Điều hướng tức thì', 'Command Palette'), 'text-[var(--text-primary)]'],
                     ].map(([val, lbl, cls]) => (
                       <div
@@ -460,9 +517,9 @@ export function App() {
                   value={hubCategory}
                   onChange={setHubCategory}
                   options={[
-                    { value: 'all', label: t(lang, 'Tất cả (10)', 'All Engines (10)') },
-                    { value: 'business', label: t(lang, 'Kinh doanh & Tài chính (5)', 'Business & Finance (5)') },
-                    { value: 'engineering', label: t(lang, 'Kỹ thuật & Lập trình (5)', 'Engineering & Dev (5)') },
+                    { value: 'all', label: t(lang, 'Tất cả (12)', 'All (12)') },
+                    { value: 'business', label: t(lang, 'Kinh doanh & Tài chính (6)', 'Business & Finance (6)') },
+                    { value: 'engineering', label: t(lang, 'Kỹ thuật & Lập trình (6)', 'Engineering & Dev (6)') },
                   ]}
                 />
 
@@ -472,20 +529,21 @@ export function App() {
                     type="text"
                     value={hubSearch}
                     onChange={(e) => setHubSearch(e.target.value)}
-                    placeholder={t(lang, 'Lọc công cụ (vietqr, gross, jwt, sql)...', 'Filter engines (vietqr, gross, jwt, sql)...')}
+                    placeholder={t(lang, 'Lọc công cụ (vietqr, b2b, diff, sla, jwt)...', 'Filter engines (vietqr, b2b, diff, sla, jwt)...')}
                     className="input-pro w-full rounded-lg pl-9 pr-3 py-2 text-xs"
                   />
                 </div>
               </div>
 
-              {/* 10-Engine Bento Card Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {/* 12-Engine Bento Card Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" data-testid="hub-tool-grid">
                 {filteredHubTools.map((tool) => {
                   const isAmber = tool.accent === 'amber';
                   return (
                     <button
                       key={tool.slug}
                       type="button"
+                      data-tool-card={tool.slug}
                       onClick={() => navigateToTool(tool.slug)}
                       className={`group text-left surface-panel rounded-xl p-4 sm:p-5 transition-all duration-150 cursor-pointer flex flex-col justify-between gap-4 hover:-translate-y-0.5 ${
                         isAmber
@@ -539,16 +597,20 @@ export function App() {
         </main>
       </div>
 
-      <CommandPalette
-        open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
-        lang={lang}
-        theme={theme}
-        onSelectTool={navigateToTool}
-        onGoHome={navigateHome}
-        onToggleLang={toggleLang}
-        onToggleTheme={toggleTheme}
-      />
+      {paletteOpen && (
+        <Suspense fallback={null}>
+          <CommandPalette
+            open={paletteOpen}
+            onClose={() => setPaletteOpen(false)}
+            lang={lang}
+            theme={theme}
+            onSelectTool={navigateToTool}
+            onGoHome={navigateHome}
+            onToggleLang={toggleLang}
+            onToggleTheme={toggleTheme}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -14,13 +14,12 @@ import { IconCheck, IconDownload, IconPrinter, IconQr, IconRefresh } from '../co
 import {
   CopyButton,
   Panel,
-  QrCodeSvg,
   SegmentedTabs,
   StatTile,
   ToolHeader,
-  buildQrStandaloneSvg,
   downloadTextFile,
 } from '../components/UiPrimitives';
+import { QrCodeSvg, buildQrStandaloneSvg } from '../components/QrCodeSvg';
 
 type VietQrTab = 'single' | 'tlv' | 'standee' | 'batch';
 type QrRenderMode = 'offline' | 'live';

@@ -243,6 +243,26 @@ export function IconUpload(props: IconProps) {
   );
 }
 
+export function IconBriefcaseFx(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="3" y="7" width="18" height="13" rx="2" />
+      <path d="M8.5 7V5a1.5 1.5 0 0 1 1.5-1.5h4A1.5 1.5 0 0 1 15.5 5v2" />
+      <path d="M12 10.5v6M10.2 12.2c0-.9.8-1.4 1.8-1.4s1.8.5 1.8 1.3c0 1.6-3.6.9-3.6 2.6 0 .8.8 1.4 1.8 1.4s1.8-.5 1.8-1.3" />
+    </svg>
+  );
+}
+
+export function IconApiDiff(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="3" y="3.5" width="7.5" height="17" rx="1.5" />
+      <rect x="13.5" y="3.5" width="7.5" height="17" rx="1.5" />
+      <path d="M5.5 8.5h2.5M5.5 12h2.5M16 8.5h2.5M17.25 7.25v2.5M16 14.5h2.5" />
+    </svg>
+  );
+}
+
 export function ToolIcon({ slug, className = 'w-4 h-4' }: { slug: ToolSlug; className?: string }) {
   switch (slug) {
     case 'vietqr-pro': return <IconQr className={className} />;
@@ -250,10 +270,12 @@ export function ToolIcon({ slug, className = 'w-4 h-4' }: { slug: ToolSlug; clas
     case 'invoice-a4': return <IconFileText className={className} />;
     case 'image-studio': return <IconImage className={className} />;
     case 'finance-lab': return <IconTrending className={className} />;
+    case 'freelance-b2b-calc': return <IconBriefcaseFx className={className} />;
     case 'schema-forge': return <IconCode className={className} />;
     case 'crypto-lab': return <IconShield className={className} />;
     case 'regex-lab': return <IconTerminal className={className} />;
     case 'sql-studio': return <IconDatabase className={className} />;
     case 'design-tokens': return <IconPalette className={className} />;
+    case 'api-diff-lab': return <IconApiDiff className={className} />;
   }
 }

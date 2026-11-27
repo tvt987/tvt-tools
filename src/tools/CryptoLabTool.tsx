@@ -157,7 +157,7 @@ export function CryptoLabTool({ lang }: { lang: Lang }) {
   return (
     <div>
       <ToolHeader
-        code="07"
+        code="08"
         accent="cyan"
         title={t(lang, 'JWT HS256 & Web Crypto Security Lab', 'JWT Signer & Web Crypto Lab')}
         subtitle={t(

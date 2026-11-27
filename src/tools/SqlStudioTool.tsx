@@ -50,7 +50,7 @@ export function SqlStudioTool({ lang }: { lang: Lang }) {
   return (
     <div>
       <ToolHeader
-        code="09"
+        code="10"
         accent="cyan"
         title={t(lang, 'SQL Formatter, Linter & Sơ Đồ SVG ERD', 'SQL Formatter, Linter & SVG ERD Studio')}
         subtitle={t(

@@ -14,11 +14,11 @@ import { t, type Lang } from '../i18n/toolsMeta';
 import { IconDownload, IconPlus, IconPrinter, IconRefresh, IconTrash } from '../components/Icons';
 import {
   Panel,
-  QrCodeSvg,
   SegmentedTabs,
   ToolHeader,
   downloadTextFile,
 } from '../components/UiPrimitives';
+import { QrCodeSvg } from '../components/QrCodeSvg';
 
 const STORAGE_KEY = 'tvt-tools-invoice-saved-v1';
 

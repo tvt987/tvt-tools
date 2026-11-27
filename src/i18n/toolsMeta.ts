@@ -7,11 +7,13 @@ export type ToolSlug =
   | 'invoice-a4'
   | 'image-studio'
   | 'finance-lab'
+  | 'freelance-b2b-calc'
   | 'schema-forge'
   | 'crypto-lab'
   | 'regex-lab'
   | 'sql-studio'
-  | 'design-tokens';
+  | 'design-tokens'
+  | 'api-diff-lab';
 
 export type ToolCategory = 'business' | 'engineering';
 
@@ -102,8 +104,22 @@ export const TOOLS_META: readonly ToolMeta[] = [
     keywords: ['mortgage', 'loan', 'vay', 'lai suat', 'amortization', 'startup', 'breakeven', 'ltv', 'cac', 'runway'],
   },
   {
-    slug: 'schema-forge',
+    slug: 'freelance-b2b-calc',
     index: '06',
+    category: 'business',
+    nameVi: 'Tính Rate Freelance B2B & Phí FX/Deel',
+    nameEn: 'Remote B2B Rate, FX & Margin Lab',
+    shortVi: 'So sánh phí Deel/Wise/Payoneer/SWIFT, thuế VN & Báo giá Sprint',
+    shortEn: 'Deel/Wise/Payoneer/SWIFT FX Fee Drag, VN Tax & Sprint Quote Builder',
+    descVi: 'Tính thực nhận USD/EUR → VNĐ sau phí rút Deel/Wise/Payoneer/SWIFT, đối chiếu 3 chế độ thuế VN (HKD 7%, LLC 20%, Luật 109/2025) và tạo Rate Card B2B.',
+    descEn: 'Remote contractor margin engine comparing Deel, Wise, Payoneer & SWIFT fee drag, Vietnam tax profiles, SVG breakdown bar, and 30/40/30 milestone quote builder.',
+    badges: ['Deel / Wise', 'VN Tax / FX', 'Rate Card'],
+    accent: 'amber',
+    keywords: ['freelance', 'b2b', 'contractor', 'rate', 'deel', 'wise', 'payoneer', 'swift', 'fx', 'margin', 'retainer', 'sprint', 'quote', 'usd', 'eur'],
+  },
+  {
+    slug: 'schema-forge',
+    index: '07',
     category: 'engineering',
     nameVi: 'JSON → TS / C# .NET 10 / Pydantic / Zod',
     nameEn: 'Schema Forge & JSONPath Studio',
@@ -117,7 +133,7 @@ export const TOOLS_META: readonly ToolMeta[] = [
   },
   {
     slug: 'crypto-lab',
-    index: '07',
+    index: '08',
     category: 'engineering',
     nameVi: 'JWT HS256 & Web Crypto Security Lab',
     nameEn: 'JWT Signer & Web Crypto Lab',
@@ -131,7 +147,7 @@ export const TOOLS_META: readonly ToolMeta[] = [
   },
   {
     slug: 'regex-lab',
-    index: '08',
+    index: '09',
     category: 'engineering',
     nameVi: 'Trình Gỡ Lỗi Regex & Cảnh Báo ReDoS',
     nameEn: 'Visual Regex & ReDoS Analyzer',
@@ -145,7 +161,7 @@ export const TOOLS_META: readonly ToolMeta[] = [
   },
   {
     slug: 'sql-studio',
-    index: '09',
+    index: '10',
     category: 'engineering',
     nameVi: 'SQL Formatter, Linter & Sơ Đồ SVG ERD',
     nameEn: 'SQL Formatter, Linter & SVG ERD',
@@ -159,7 +175,7 @@ export const TOOLS_META: readonly ToolMeta[] = [
   },
   {
     slug: 'design-tokens',
-    index: '10',
+    index: '11',
     category: 'engineering',
     nameVi: 'Bảng Màu OKLCH, WCAG AAA & Tailwind v4',
     nameEn: 'OKLCH Scale, WCAG AAA & Tailwind v4',
@@ -170,6 +186,20 @@ export const TOOLS_META: readonly ToolMeta[] = [
     badges: ['OKLCH 50-950', 'WCAG AAA', 'Tailwind v4'],
     accent: 'cyan',
     keywords: ['oklch', 'color', 'palette', 'wcag', 'contrast', 'aaa', 'tailwind', 'glassmorphism', 'shadow', 'tokens'],
+  },
+  {
+    slug: 'api-diff-lab',
+    index: '12',
+    category: 'engineering',
+    nameVi: 'So Sánh JSON/OpenAPI & Ngân Sách SLA',
+    nameEn: 'API Payload Diff & SLA Latency Lab',
+    shortVi: 'Bắt Breaking Change JSON/OpenAPI, Xuất PR Table & Thác Độ Trễ P99',
+    shortEn: 'Deep JSON/OpenAPI Breaking Diff, PR Markdown & P50/P95/P99 Waterfall',
+    descVi: 'So sánh cấu trúc đệ quy JSON/OpenAPI tự động cảnh báo Breaking Change, đo chênh lệch Gzip và mô phỏng ngân sách độ trễ SLA 6 tầng với Apdex.',
+    descEn: 'Recursive JSON/OpenAPI structural contract diff with automatic breaking-change guard, gzip byte delta, PR Markdown table, and 6-stage P50/P95/P99 SLA waterfall.',
+    badges: ['Breaking Diff', 'P99 Waterfall', 'Apdex SLA'],
+    accent: 'cyan',
+    keywords: ['api', 'diff', 'json', 'openapi', 'breaking', 'contract', 'sla', 'latency', 'p95', 'p99', 'waterfall', 'apdex', 'stripe', 'fhir'],
   },
 ] as const;
 

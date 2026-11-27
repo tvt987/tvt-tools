@@ -8,5 +8,24 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (
+            id.includes('node_modules/react/') ||
+            id.includes('node_modules/react-dom/') ||
+            id.includes('node_modules/scheduler/')
+          ) {
+            return 'react';
+          }
+          if (id.includes('/src/engines/') || id.includes('\\src\\engines\\')) {
+            return 'engines';
+          }
+          if (id.includes('node_modules/qrcode/')) {
+            return 'qrcode';
+          }
+        },
+      },
+    },
   },
 });
