@@ -8,22 +8,31 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-:root {
-  --bg-canvas: #f7f6f2;
-  --bg-surface: #ffffff;
-  --bg-elevated: #efede6;
-  --bg-subtle: #e7e4dc;
-  --border-hairline: rgba(15, 23, 42, 0.11);
-  --border-strong: rgba(15, 23, 42, 0.22);
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --accent-amber: #d97706;
-  --accent-amber-soft: rgba(217, 119, 6, 0.12);
-  --accent-cyan: #0891b2;
-  --accent-cyan-soft: rgba(8, 145, 178, 0.12);
+/* Swiss Daylight Studio Light Mode */
+:root,
+html:not(.dark) {
+  --bg-canvas: #F8F7F4;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #F2F0EB;
+  --bg-subtle: #EAE7E0;
+  --border-hairline: #E4E2DC;
+  --border-strong: #CCC8BE;
+  --text-primary: #111318;
+  --text-secondary: #3E4451;
+  --text-muted: #5F6675;
+  --accent-amber: #B45309;
+  --accent-amber-soft: rgba(180, 83, 9, 0.11);
+  --accent-cyan: #0E7490;
+  --accent-cyan-soft: rgba(14, 116, 144, 0.11);
+  --accent-emerald: #047857;
+  --accent-emerald-soft: rgba(4, 120, 87, 0.11);
+  --accent-rose: #BE123C;
+  --accent-rose-soft: rgba(190, 18, 60, 0.10);
+  --grid-line: rgba(17, 19, 24, 0.055);
+  --panel-shadow: 0 1px 2px rgba(17, 19, 24, 0.045), 0 4px 12px rgba(17, 19, 24, 0.025);
 }
 
+/* Obsidian Studio Dark Mode */
 .dark {
   --bg-canvas: #090b10;
   --bg-surface: #0f1219;
@@ -38,6 +47,12 @@
   --accent-amber-soft: rgba(245, 158, 11, 0.14);
   --accent-cyan: #06b6d4;
   --accent-cyan-soft: rgba(6, 182, 212, 0.14);
+  --accent-emerald: #10b981;
+  --accent-emerald-soft: rgba(16, 185, 129, 0.14);
+  --accent-rose: #f43f5e;
+  --accent-rose-soft: rgba(244, 63, 94, 0.14);
+  --grid-line: rgba(255, 255, 255, 0.065);
+  --panel-shadow: none;
 }
 
 html,
@@ -66,6 +81,7 @@ body {
 .surface-panel {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-hairline);
+  box-shadow: var(--panel-shadow);
 }
 
 .surface-elevated {
@@ -89,7 +105,11 @@ body {
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-hairline);
   color: var(--text-primary);
-  transition: border-color 140ms ease, box-shadow 140ms ease;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+html:not(.dark) .input-pro {
+  background-color: #FFFFFF;
 }
 
 .input-pro:focus {
@@ -100,9 +120,26 @@ body {
 
 .grid-backdrop {
   background-image:
-    linear-gradient(to right, var(--border-hairline) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--border-hairline) 1px, transparent 1px);
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
   background-size: 32px 32px;
+}
+
+/* High-contrast Swiss Daylight semantic text utilities */
+.text-accent-amber {
+  color: var(--accent-amber);
+}
+
+.text-accent-cyan {
+  color: var(--accent-cyan);
+}
+
+.text-accent-emerald {
+  color: var(--accent-emerald);
+}
+
+.text-accent-rose {
+  color: var(--accent-rose);
 }
 
 /* Custom sleek scrollbars */

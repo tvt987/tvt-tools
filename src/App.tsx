@@ -9,9 +9,18 @@ import {
   type ToolSlug,
 } from './i18n/toolsMeta';
 import {
+  buildShareableHash,
+  buildShareableUrl,
+  parseHashRoute,
+  type ParsedHashRoute,
+} from './engines/urlPresetState';
+import {
   IconArrowRight,
+  IconCheck,
   IconClose,
   IconGrid,
+  IconKeyboard,
+  IconLink,
   IconMenu,
   IconMoon,
   IconSearch,
@@ -22,6 +31,9 @@ import { SegmentedTabs } from './components/UiPrimitives';
 
 const CommandPalette = lazy(() =>
   import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette })),
+);
+const ShortcutsModal = lazy(() =>
+  import('./components/ShortcutsModal').then((m) => ({ default: m.ShortcutsModal })),
 );
 const VietQrProTool = lazy(() =>
   import('./tools/VietQrProTool').then((m) => ({ default: m.VietQrProTool })),
@@ -60,12 +72,6 @@ const ApiDiffLabTool = lazy(() =>
   import('./tools/ApiDiffLabTool').then((m) => ({ default: m.ApiDiffLabTool })),
 );
 
-function parseHashRoute(): ToolSlug | null {
-  const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0].trim();
-  const match = getToolBySlug(raw);
-  return match ? match.slug : null;
-}
-
 function getInitialTheme(): Theme {
   try {
     const saved = window.localStorage.getItem('tvt-tools-theme');
@@ -84,6 +90,17 @@ function getInitialLang(): Lang {
     // ignore
   }
   return 'vi';
+}
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName.toLowerCase();
+  return (
+    tag === 'input' ||
+    tag === 'textarea' ||
+    tag === 'select' ||
+    target.isContentEditable
+  );
 }
 
 function ToolLoadingFallback({ lang }: { lang: Lang }) {
@@ -108,13 +125,18 @@ function ToolLoadingFallback({ lang }: { lang: Lang }) {
 }
 
 export function App() {
-  const [activeSlug, setActiveSlug] = useState<ToolSlug | null>(() => parseHashRoute());
+  const [route, setRoute] = useState<ParsedHashRoute>(() => parseHashRoute());
   const [theme, setTheme] = useState<Theme>(() => getInitialTheme());
   const [lang, setLang] = useState<Lang>(() => getInitialLang());
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [hubCategory, setHubCategory] = useState<'all' | ToolCategory>('all');
   const [hubSearch, setHubSearch] = useState('');
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  const activeSlug = route.slug;
+  const routeParams = route.params;
 
   useEffect(() => {
     const root = document.documentElement;
@@ -137,35 +159,51 @@ export function App() {
   }, [lang]);
 
   useEffect(() => {
-    const onHash = () => setActiveSlug(parseHashRoute());
+    const onHash = () => {
+      setRoute(parseHashRoute());
+      setLinkCopied(false);
+    };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setPaletteOpen((prev) => !prev);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-
-  const navigateToTool = useCallback((slug: ToolSlug) => {
-    window.location.hash = `#/${slug}`;
-    setActiveSlug(slug);
-    setMobileNavOpen(false);
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  }, []);
+  const navigateToTool = useCallback(
+    (slug: ToolSlug, params?: Record<string, string | undefined | null>) => {
+      const nextHash = buildShareableHash(slug, params);
+      window.location.hash = nextHash;
+      setRoute(parseHashRoute(nextHash));
+      setMobileNavOpen(false);
+      setLinkCopied(false);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    },
+    [],
+  );
 
   const navigateHome = useCallback(() => {
     window.location.hash = '#/';
-    setActiveSlug(null);
+    setRoute({ slug: null, params: {}, isLegacyAlias: false, canonicalHash: '#/' });
     setMobileNavOpen(false);
+    setLinkCopied(false);
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
+
+  const updateRouteParams = useCallback(
+    (nextParams: Record<string, string | undefined | null>) => {
+      setRoute((prev) => {
+        if (!prev.slug) return prev;
+        const nextHash = buildShareableHash(prev.slug, nextParams);
+        if (window.location.hash !== nextHash) {
+          try {
+            window.history.replaceState(null, '', nextHash);
+          } catch {
+            // ignore in restricted contexts
+          }
+        }
+        return parseHashRoute(nextHash);
+      });
+    },
+    [],
+  );
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
@@ -174,6 +212,77 @@ export function App() {
   const toggleLang = useCallback(() => {
     setLang((prev) => (prev === 'vi' ? 'en' : 'vi'));
   }, []);
+
+  const handleCopyShareableLink = useCallback(async () => {
+    if (!activeSlug) return;
+    const shareUrl = buildShareableUrl(window.location.href, activeSlug, routeParams);
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+    } catch {
+      const el = document.createElement('textarea');
+      el.value = shareUrl;
+      el.setAttribute('readonly', 'true');
+      el.style.position = 'fixed';
+      el.style.opacity = '0';
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+    }
+    setLinkCopied(true);
+    window.setTimeout(() => setLinkCopied(false), 1800);
+  }, [activeSlug, routeParams]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setShortcutsOpen(false);
+        setPaletteOpen((prev) => !prev);
+        return;
+      }
+
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isEditableTarget(e.target)) return;
+
+      if (e.key === '?') {
+        e.preventDefault();
+        setPaletteOpen(false);
+        setShortcutsOpen((prev) => !prev);
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        if (shortcutsOpen) {
+          e.preventDefault();
+          setShortcutsOpen(false);
+        } else if (paletteOpen) {
+          e.preventDefault();
+          setPaletteOpen(false);
+        } else if (mobileNavOpen) {
+          e.preventDefault();
+          setMobileNavOpen(false);
+        } else if (activeSlug !== null) {
+          e.preventDefault();
+          navigateHome();
+        }
+        return;
+      }
+
+      if (paletteOpen || shortcutsOpen) return;
+
+      const lower = e.key.toLowerCase();
+      if (lower === 't') {
+        e.preventDefault();
+        toggleTheme();
+      } else if (lower === 'l') {
+        e.preventDefault();
+        toggleLang();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeSlug, mobileNavOpen, navigateHome, paletteOpen, shortcutsOpen, toggleLang, toggleTheme]);
 
   const activeMeta = useMemo(
     () => (activeSlug ? getToolBySlug(activeSlug) ?? null : null),
@@ -206,13 +315,27 @@ export function App() {
       case 'invoice-a4': return <InvoiceA4Tool lang={lang} />;
       case 'image-studio': return <ImageStudioTool lang={lang} />;
       case 'finance-lab': return <FinanceLabTool lang={lang} />;
-      case 'freelance-b2b-calc': return <FreelanceB2bTool lang={lang} />;
+      case 'freelance-b2b-calc':
+        return (
+          <FreelanceB2bTool
+            lang={lang}
+            routeParams={routeParams}
+            onUpdateRouteParams={updateRouteParams}
+          />
+        );
       case 'schema-forge': return <SchemaForgeTool lang={lang} />;
       case 'crypto-lab': return <CryptoLabTool lang={lang} />;
       case 'regex-lab': return <RegexLabTool lang={lang} />;
       case 'sql-studio': return <SqlStudioTool lang={lang} />;
       case 'design-tokens': return <DesignTokensTool lang={lang} />;
-      case 'api-diff-lab': return <ApiDiffLabTool lang={lang} />;
+      case 'api-diff-lab':
+        return (
+          <ApiDiffLabTool
+            lang={lang}
+            routeParams={routeParams}
+            onUpdateRouteParams={updateRouteParams}
+          />
+        );
       default: return null;
     }
   };
@@ -226,7 +349,7 @@ export function App() {
           onClick={navigateHome}
           className="flex items-center gap-2.5 text-left cursor-pointer group"
         >
-          <span className="w-8 h-8 rounded-lg bg-[#090b10] border border-amber-500/40 flex items-center justify-center shrink-0 shadow-sm">
+          <span className="w-8 h-8 rounded-lg bg-[#111318] dark:bg-[#090b10] border border-amber-600/45 dark:border-amber-500/40 flex items-center justify-center shrink-0 shadow-xs">
             <svg viewBox="0 0 64 64" className="w-5 h-5" fill="none" aria-hidden="true">
               <path d="M12 18h20v6h-7v24h-6V24h-7v-6z" fill="#f59e0b" />
               <path d="M34 18h6l5 17 5-17h6l-8 30h-6l-8-30z" fill="#06b6d4" />
@@ -237,7 +360,7 @@ export function App() {
               TVT PRO TOOLS
             </div>
             <div className="font-mono-num text-[10px] text-[var(--text-muted)] mt-0.5">
-              12 ENGINES · v2.0
+              12 ENGINES · v2.5
             </div>
           </div>
         </button>
@@ -262,7 +385,7 @@ export function App() {
             onClick={navigateHome}
             className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
               activeSlug === null
-                ? 'bg-amber-500/15 text-amber-500 border border-amber-500/30'
+                ? 'bg-[var(--accent-amber-soft)] text-accent-amber border border-amber-700/30 dark:border-amber-500/30'
                 : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] border border-transparent'
             }`}
           >
@@ -274,7 +397,7 @@ export function App() {
         {/* Business Group */}
         <div>
           <div className="px-2.5 mb-1.5 flex items-center justify-between">
-            <span className="font-mono-num text-[10px] font-semibold uppercase tracking-wider text-amber-500">
+            <span className="font-mono-num text-[10px] font-semibold uppercase tracking-wider text-accent-amber">
               {t(lang, '01–06 Kinh Doanh', '01–06 Business')}
             </span>
           </div>
@@ -288,13 +411,13 @@ export function App() {
                   onClick={() => navigateToTool(tool.slug)}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${
                     active
-                      ? 'bg-amber-500/15 text-[var(--text-primary)] border border-amber-500/30 font-semibold'
+                      ? 'bg-[var(--accent-amber-soft)] text-[var(--text-primary)] border border-amber-700/30 dark:border-amber-500/30 font-semibold'
                       : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] border border-transparent'
                   }`}
                 >
                   <ToolIcon
                     slug={tool.slug}
-                    className={`w-4 h-4 shrink-0 ${active ? 'text-amber-500' : 'text-[var(--text-muted)]'}`}
+                    className={`w-4 h-4 shrink-0 ${active ? 'text-accent-amber' : 'text-[var(--text-muted)]'}`}
                   />
                   <span className="text-xs truncate flex-1">
                     {lang === 'vi' ? tool.nameVi : tool.nameEn}
@@ -309,7 +432,7 @@ export function App() {
         {/* Engineering Group */}
         <div>
           <div className="px-2.5 mb-1.5 flex items-center justify-between">
-            <span className="font-mono-num text-[10px] font-semibold uppercase tracking-wider text-cyan-500">
+            <span className="font-mono-num text-[10px] font-semibold uppercase tracking-wider text-accent-cyan">
               {t(lang, '07–12 Kỹ Thuật', '07–12 Engineering')}
             </span>
           </div>
@@ -323,13 +446,13 @@ export function App() {
                   onClick={() => navigateToTool(tool.slug)}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${
                     active
-                      ? 'bg-cyan-500/15 text-[var(--text-primary)] border border-cyan-500/30 font-semibold'
+                      ? 'bg-[var(--accent-cyan-soft)] text-[var(--text-primary)] border border-cyan-700/30 dark:border-cyan-500/30 font-semibold'
                       : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] border border-transparent'
                   }`}
                 >
                   <ToolIcon
                     slug={tool.slug}
-                    className={`w-4 h-4 shrink-0 ${active ? 'text-cyan-500' : 'text-[var(--text-muted)]'}`}
+                    className={`w-4 h-4 shrink-0 ${active ? 'text-accent-cyan' : 'text-[var(--text-muted)]'}`}
                   />
                   <span className="text-xs truncate flex-1">
                     {lang === 'vi' ? tool.nameVi : tool.nameEn}
@@ -343,10 +466,10 @@ export function App() {
       </nav>
 
       {/* Sidebar Footer */}
-      <div className="p-3 hairline-t bg-[var(--bg-elevated)]/40 text-[11px] text-[var(--text-muted)] space-y-1.5 shrink-0">
+      <div className="p-3 hairline-t bg-[var(--bg-elevated)]/55 text-[11px] text-[var(--text-muted)] space-y-1.5 shrink-0">
         <div className="flex items-center justify-between font-mono-num">
-          <span className="inline-flex items-center gap-1.5 text-emerald-500">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5 text-accent-emerald font-semibold">
+            <span className="w-2 h-2 rounded-full bg-emerald-600 dark:bg-emerald-500 inline-block" aria-hidden="true" />
             100% LOCAL
           </span>
           <a
@@ -388,18 +511,18 @@ export function App() {
       {/* Main Content Workspace */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Utility Bar */}
-        <header className="sticky top-0 z-30 h-14 px-4 sm:px-6 flex items-center justify-between gap-3 surface-panel border-x-0 border-t-0 backdrop-blur-md no-print">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <header className="sticky top-0 z-30 h-14 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3 surface-panel border-x-0 border-t-0 backdrop-blur-md no-print">
+          <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              className="lg:hidden p-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-primary)] cursor-pointer"
+              className="lg:hidden p-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-primary)] cursor-pointer shrink-0"
               aria-label="Open navigation menu"
             >
               <IconMenu className="w-4 h-4" />
             </button>
 
-            <div className="flex items-center gap-2 min-w-0 text-xs">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 text-xs">
               <button
                 type="button"
                 onClick={navigateHome}
@@ -409,7 +532,7 @@ export function App() {
               </button>
               {activeMeta && (
                 <>
-                  <span className="text-[var(--text-muted)]">/</span>
+                  <span className="text-[var(--text-muted)] shrink-0">/</span>
                   <span className="font-semibold text-[var(--text-primary)] truncate">
                     {activeMeta.index} · {lang === 'vi' ? activeMeta.nameVi : activeMeta.nameEn}
                   </span>
@@ -418,11 +541,36 @@ export function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {activeSlug && (
+              <button
+                type="button"
+                onClick={handleCopyShareableLink}
+                data-testid="copy-shareable-link"
+                aria-label="Copy Shareable Link"
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2 sm:px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                  linkCopied
+                    ? 'border-emerald-700/35 dark:border-emerald-500/40 bg-[var(--accent-emerald-soft)] text-accent-emerald'
+                    : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] text-[var(--text-primary)]'
+                }`}
+              >
+                {linkCopied ? (
+                  <IconCheck className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <IconLink className="w-3.5 h-3.5 shrink-0 text-accent-cyan" />
+                )}
+                <span className="hidden md:inline">
+                  {linkCopied
+                    ? t(lang, 'Đã chép link', 'Link Copied')
+                    : t(lang, 'Chép Link', 'Copy Shareable Link')}
+                </span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
-              className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] px-2 sm:px-2.5 py-1.5 text-xs text-[var(--text-secondary)] transition-colors cursor-pointer"
               aria-label="Open Command Palette"
             >
               <IconSearch className="w-3.5 h-3.5" />
@@ -434,8 +582,20 @@ export function App() {
 
             <button
               type="button"
+              onClick={() => setShortcutsOpen(true)}
+              data-testid="shortcuts-trigger"
+              className="hidden sm:inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] px-2 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+              aria-label="Keyboard Shortcuts"
+              title={t(lang, 'Phím tắt (?)', 'Keyboard Shortcuts (?)')}
+            >
+              <IconKeyboard className="w-3.5 h-3.5" />
+              <kbd className="font-mono-num text-[10px] font-bold">?</kbd>
+            </button>
+
+            <button
+              type="button"
               onClick={toggleLang}
-              className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] px-2.5 py-1.5 font-mono-num text-xs font-semibold text-[var(--text-primary)] transition-colors cursor-pointer"
+              className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] px-2 sm:px-2.5 py-1.5 font-mono-num text-xs font-semibold text-[var(--text-primary)] transition-colors cursor-pointer"
               aria-label="Toggle Language"
             >
               {lang === 'vi' ? 'VI' : 'EN'}
@@ -444,10 +604,15 @@ export function App() {
             <button
               type="button"
               onClick={toggleTheme}
+              data-testid="theme-toggle"
               className="p-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] text-[var(--text-primary)] transition-colors cursor-pointer"
               aria-label="Toggle Dark Light Theme"
             >
-              {theme === 'dark' ? <IconSun className="w-4 h-4 text-amber-400" /> : <IconMoon className="w-4 h-4 text-slate-700" />}
+              {theme === 'dark' ? (
+                <IconSun className="w-4 h-4 text-amber-400" />
+              ) : (
+                <IconMoon className="w-4 h-4 text-[#111318]" />
+              )}
             </button>
           </div>
         </header>
@@ -463,18 +628,18 @@ export function App() {
               {/* Flagship Editorial Overview Hero */}
               <section className="relative rounded-2xl surface-panel grid-backdrop overflow-hidden p-5 sm:p-7">
                 <div
-                  className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full opacity-20 blur-3xl"
-                  style={{ background: 'radial-gradient(circle, #f59e0b 0%, transparent 70%)' }}
+                  className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full opacity-10 dark:opacity-20 blur-3xl"
+                  style={{ background: 'radial-gradient(circle, var(--accent-amber) 0%, transparent 70%)' }}
                 />
                 <div
-                  className="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full opacity-15 blur-3xl"
-                  style={{ background: 'radial-gradient(circle, #06b6d4 0%, transparent 70%)' }}
+                  className="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full opacity-10 dark:opacity-15 blur-3xl"
+                  style={{ background: 'radial-gradient(circle, var(--accent-cyan) 0%, transparent 70%)' }}
                 />
 
                 <div className="relative flex flex-col lg:flex-row lg:items-end justify-between gap-5">
                   <div className="max-w-2xl">
-                    <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-amber-500/35 bg-amber-500/10 font-mono-num text-[11px] font-semibold text-amber-500 uppercase tracking-wider mb-3">
-                      <span>TVT STUDIO · PRO TOOLS v2.0</span>
+                    <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-amber-700/30 dark:border-amber-500/35 bg-[var(--accent-amber-soft)] font-mono-num text-[11px] font-semibold text-accent-amber uppercase tracking-wider mb-3">
+                      <span>TVT STUDIO · PRO TOOLS v2.5</span>
                     </div>
                     <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-[var(--text-primary)] leading-[1.12]">
                       {t(
@@ -486,22 +651,22 @@ export function App() {
                     <p className="text-sm text-[var(--text-secondary)] mt-2.5 leading-relaxed">
                       {t(
                         lang,
-                        'VietQR EMVCo CRC16, Lương Gross-Net Luật 109/2025, Hóa đơn A4 PDF, Nén ảnh WebP, Lịch vay & Startup, Tính Rate B2B FX/Deel, Schema Forge, WebCrypto JWT, Regex ReDoS, SQL ERD, OKLCH WCAG AAA và API Diff & Thác SLA P99.',
-                        'VietQR EMVCo CRC16, Vietnam 2026 PIT Law 109/2025, A4 PDF Invoice, Canvas WebP, Mortgage & Runway, Remote B2B FX/Deel Margin, TS/C# 10/Pydantic Codegen, WebCrypto JWT, Regex ReDoS, SQL SVG ERD, OKLCH WCAG AAA & JSON/OpenAPI Diff + SLA Waterfall.',
+                        'VietQR EMVCo CRC16, Lương Gross-Net Luật 109/2025, Hóa đơn A4 PDF, Nén ảnh WebP, Lịch vay & Startup, Tính Rate B2B FX/Deel, Schema Forge, WebCrypto JWT, Regex ReDoS, SQL ERD, OKLCH WCAG AAA và API Diff, Thác SLA P99 & Kiểm toán OWASP OpenAPI 3.1.',
+                        'VietQR EMVCo CRC16, Vietnam 2026 PIT Law 109/2025, A4 PDF Invoice, Canvas WebP, Mortgage & Runway, Remote B2B FX/Deel Margin, TS/C# 10/Pydantic Codegen, WebCrypto JWT, Regex ReDoS, SQL SVG ERD, OKLCH WCAG AAA & JSON Diff, SLA Waterfall + OpenAPI 3.1 OWASP Security Linter.',
                       )}
                     </p>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 shrink-0">
                     {[
-                      ['12', t(lang, 'Công cụ VIP PRO', 'Precision Engines'), 'text-amber-500'],
-                      ['0 KB', t(lang, 'Gửi lên Server', 'Uploaded to Cloud'), 'text-emerald-500'],
-                      ['v2.0', t(lang, 'Lazy Split & Law 109', 'Lazy Split & SLA'), 'text-cyan-500'],
-                      ['Ctrl+K', t(lang, 'Điều hướng tức thì', 'Command Palette'), 'text-[var(--text-primary)]'],
+                      ['12', t(lang, 'Công cụ VIP PRO', 'Precision Engines'), 'text-accent-amber'],
+                      ['0 KB', t(lang, 'Gửi lên Server', 'Uploaded to Cloud'), 'text-accent-emerald'],
+                      ['v2.5', t(lang, 'OpenAPI 3.1 & Share', 'OpenAPI 3.1 & URLs'), 'text-accent-cyan'],
+                      ['Ctrl+K', t(lang, 'Phím tắt (? / Esc)', 'Shortcuts (? / Esc)'), 'text-[var(--text-primary)]'],
                     ].map(([val, lbl, cls]) => (
                       <div
                         key={lbl}
-                        className="rounded-lg bg-[var(--bg-surface)]/90 border border-[var(--border-hairline)] px-3 py-2 min-w-[118px]"
+                        className="rounded-lg bg-[var(--bg-surface)]/95 border border-[var(--border-hairline)] px-3 py-2 min-w-[118px]"
                       >
                         <div className={`font-mono-num text-base font-bold ${cls}`}>{val}</div>
                         <div className="text-[11px] text-[var(--text-muted)] truncate">{lbl}</div>
@@ -529,7 +694,7 @@ export function App() {
                     type="text"
                     value={hubSearch}
                     onChange={(e) => setHubSearch(e.target.value)}
-                    placeholder={t(lang, 'Lọc công cụ (vietqr, b2b, diff, sla, jwt)...', 'Filter engines (vietqr, b2b, diff, sla, jwt)...')}
+                    placeholder={t(lang, 'Lọc công cụ (vietqr, b2b, owasp, sla)...', 'Filter engines (vietqr, b2b, owasp, sla)...')}
                     className="input-pro w-full rounded-lg pl-9 pr-3 py-2 text-xs"
                   />
                 </div>
@@ -547,8 +712,8 @@ export function App() {
                       onClick={() => navigateToTool(tool.slug)}
                       className={`group text-left surface-panel rounded-xl p-4 sm:p-5 transition-all duration-150 cursor-pointer flex flex-col justify-between gap-4 hover:-translate-y-0.5 ${
                         isAmber
-                          ? 'hover:border-amber-500/45'
-                          : 'hover:border-cyan-500/45'
+                          ? 'hover:border-amber-700/45 dark:hover:border-amber-500/45'
+                          : 'hover:border-cyan-700/45 dark:hover:border-cyan-500/45'
                       }`}
                     >
                       <div>
@@ -557,8 +722,8 @@ export function App() {
                             <span
                               className={`w-9 h-9 rounded-lg flex items-center justify-center border ${
                                 isAmber
-                                  ? 'bg-amber-500/12 border-amber-500/30 text-amber-500'
-                                  : 'bg-cyan-500/12 border-cyan-500/30 text-cyan-500'
+                                  ? 'bg-[var(--accent-amber-soft)] border-amber-700/25 dark:border-amber-500/30 text-accent-amber'
+                                  : 'bg-[var(--accent-cyan-soft)] border-cyan-700/25 dark:border-cyan-500/30 text-accent-cyan'
                               }`}
                             >
                               <ToolIcon slug={tool.slug} className="w-4 h-4" />
@@ -604,10 +769,20 @@ export function App() {
             onClose={() => setPaletteOpen(false)}
             lang={lang}
             theme={theme}
-            onSelectTool={navigateToTool}
+            onSelectTool={(slug) => navigateToTool(slug)}
             onGoHome={navigateHome}
             onToggleLang={toggleLang}
             onToggleTheme={toggleTheme}
+          />
+        </Suspense>
+      )}
+
+      {shortcutsOpen && (
+        <Suspense fallback={null}>
+          <ShortcutsModal
+            open={shortcutsOpen}
+            onClose={() => setShortcutsOpen(false)}
+            lang={lang}
           />
         </Suspense>
       )}

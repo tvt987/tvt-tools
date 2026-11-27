@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   DEFAULT_EUR_VND,
   DEFAULT_USD_VND,
@@ -13,6 +13,7 @@ import {
   type PayoutRailId,
   type VnTaxProfileId,
 } from '../engines/freelanceB2bEngine';
+import { resolveFreelancePresetAlias } from '../engines/urlPresetState';
 import { t, type Lang } from '../i18n/toolsMeta';
 import { IconCheck, IconDownload } from '../components/Icons';
 import {
@@ -225,10 +226,35 @@ function RevenueBreakdownSvg({
   );
 }
 
-export function FreelanceB2bTool({ lang }: { lang: Lang }) {
-  const [activePresetId, setActivePresetId] = useState<string>(FREELANCE_B2B_PRESETS[0].id);
-  const [roleTitle, setRoleTitle] = useState<string>(FREELANCE_B2B_PRESETS[0].roleTitleEn);
-  const [input, setInput] = useState<FreelanceB2bInput>({ ...FREELANCE_B2B_PRESETS[0].input });
+export function FreelanceB2bTool({
+  lang,
+  routeParams,
+  onUpdateRouteParams,
+}: {
+  lang: Lang;
+  routeParams?: Record<string, string>;
+  onUpdateRouteParams?: (params: Record<string, string | undefined | null>) => void;
+}) {
+  const initialPresetId =
+    resolveFreelancePresetAlias(routeParams?.preset) ?? FREELANCE_B2B_PRESETS[0].id;
+  const initialPreset =
+    FREELANCE_B2B_PRESETS.find((p) => p.id === initialPresetId) ?? FREELANCE_B2B_PRESETS[0];
+
+  const [activePresetId, setActivePresetId] = useState<string>(initialPreset.id);
+  const [roleTitle, setRoleTitle] = useState<string>(initialPreset.roleTitleEn);
+  const [input, setInput] = useState<FreelanceB2bInput>({ ...initialPreset.input });
+
+  useEffect(() => {
+    const resolvedId = resolveFreelancePresetAlias(routeParams?.preset);
+    if (resolvedId && resolvedId !== activePresetId) {
+      const found = FREELANCE_B2B_PRESETS.find((p) => p.id === resolvedId);
+      if (found) {
+        setActivePresetId(found.id);
+        setRoleTitle(found.roleTitleEn);
+        setInput({ ...found.input });
+      }
+    }
+  }, [routeParams?.preset]);
 
   const result = useMemo(() => calculateFreelanceB2b(input), [input]);
   const rateCardMd = useMemo(
@@ -247,6 +273,7 @@ export function FreelanceB2bTool({ lang }: { lang: Lang }) {
     setActivePresetId(found.id);
     setRoleTitle(found.roleTitleEn);
     setInput({ ...found.input });
+    onUpdateRouteParams?.({ preset: found.id });
   };
 
   const handleDownloadRateCard = () => {

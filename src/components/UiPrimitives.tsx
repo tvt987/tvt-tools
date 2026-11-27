@@ -54,7 +54,7 @@ export function CopyButton({
       onClick={handleCopy}
       className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
         copied
-          ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-500'
+          ? 'border-emerald-600/40 dark:border-emerald-500/40 bg-emerald-500/15 text-accent-emerald'
           : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
       } ${className}`}
     >
@@ -84,8 +84,8 @@ export function ToolHeader({
           <span
             className={`font-mono-num text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border ${
               accent === 'amber'
-                ? 'text-amber-500 border-amber-500/30 bg-amber-500/10'
-                : 'text-cyan-500 border-cyan-500/30 bg-cyan-500/10'
+                ? 'text-accent-amber border-amber-700/30 dark:border-amber-500/30 bg-[var(--accent-amber-soft)]'
+                : 'text-accent-cyan border-cyan-700/30 dark:border-cyan-500/30 bg-[var(--accent-cyan-soft)]'
             }`}
           >
             ENGINE {code}
@@ -145,13 +145,13 @@ export function StatTile({
 }) {
   const toneClass =
     tone === 'amber'
-      ? 'text-amber-500'
+      ? 'text-accent-amber'
       : tone === 'cyan'
-        ? 'text-cyan-500'
+        ? 'text-accent-cyan'
         : tone === 'emerald'
-          ? 'text-emerald-500'
+          ? 'text-accent-emerald'
           : tone === 'rose'
-            ? 'text-rose-500'
+            ? 'text-accent-rose'
             : 'text-[var(--text-primary)]';
 
   return (

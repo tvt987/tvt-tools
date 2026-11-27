@@ -263,6 +263,24 @@ export function IconApiDiff(props: IconProps) {
   );
 }
 
+export function IconLink(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11.4 4.5" />
+      <path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 1 0 7.07 7.07l1.42-1.42" />
+    </svg>
+  );
+}
+
+export function IconKeyboard(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="2.5" y="5" width="19" height="14" rx="2" />
+      <path d="M6.5 9.5h.01M10 9.5h.01M13.5 9.5h.01M17.5 9.5h.01M7 13h.01M10.5 13h.01M14 13h.01M17 13h.01M8 16h8" />
+    </svg>
+  );
+}
+
 export function ToolIcon({ slug, className = 'w-4 h-4' }: { slug: ToolSlug; className?: string }) {
   switch (slug) {
     case 'vietqr-pro': return <IconQr className={className} />;

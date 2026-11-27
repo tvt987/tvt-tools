@@ -223,7 +223,7 @@ export function CommandPalette({
 
         <div className="flex items-center justify-between px-4 py-2 text-[11px] font-mono-num text-[var(--text-muted)] hairline-t bg-[var(--bg-elevated)]/60">
           <span>↑↓ Navigate · ↵ Open · Esc Close</span>
-          <span>TVT PRO TOOLS v2.0</span>
+          <span>TVT PRO TOOLS v2.5</span>
         </div>
       </div>
     </div>

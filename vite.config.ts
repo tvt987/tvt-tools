@@ -18,7 +18,10 @@ export default defineConfig({
           ) {
             return 'react';
           }
-          if (id.includes('/src/engines/') || id.includes('\\src\\engines\\')) {
+          if (
+            (id.includes('/src/engines/') || id.includes('\\src\\engines\\')) &&
+            !id.includes('urlPresetState')
+          ) {
             return 'engines';
           }
           if (id.includes('node_modules/qrcode/')) {

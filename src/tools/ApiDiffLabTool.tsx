@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   API_DIFF_PRESETS,
   LATENCY_PRESETS,
@@ -13,8 +13,20 @@ import {
   type PercentileKey,
   type SlaTargetMs,
 } from '../engines/apiDiffEngine';
+import {
+  OPENAPI_AUDIT_PRESETS,
+  auditOpenApiSpec,
+  exportOpenApiAuditMarkdown,
+  type OpenApiAuditResult,
+} from '../engines/openApiAuditEngine';
+import {
+  resolveApiDiffPresetAlias,
+  resolveApiDiffTab,
+  resolveOpenApiPresetAlias,
+  type ApiLabTabId,
+} from '../engines/urlPresetState';
 import { t, type Lang } from '../i18n/toolsMeta';
-import { IconAlert, IconCheck, IconDownload, IconRefresh } from '../components/Icons';
+import { IconAlert, IconCheck, IconDownload, IconRefresh, IconShield } from '../components/Icons';
 import {
   CopyButton,
   Panel,
@@ -24,8 +36,8 @@ import {
   downloadTextFile,
 } from '../components/UiPrimitives';
 
-type ApiLabTab = 'diff' | 'latency';
 type DiffFilter = 'ALL' | 'BREAKING' | DiffKind;
+type AuditRuleFilter = 'ALL' | 'FAILED' | 'PASSED';
 
 const SLA_OPTIONS: readonly SlaTargetMs[] = [50, 100, 250, 500];
 
@@ -76,7 +88,6 @@ function LatencyWaterfallSvg({
           role="img"
           aria-label="Distributed API Latency Waterfall Chart"
         >
-          {/* Vertical Gridlines */}
           {[0, 0.25, 0.5, 0.75, 1].map((frac) => {
             const ms = axisMax * frac;
             const x = padL + frac * plotW;
@@ -97,7 +108,7 @@ function LatencyWaterfallSvg({
                   textAnchor="middle"
                   fontSize="10"
                   fill="currentColor"
-                  opacity="0.55"
+                  opacity="0.58"
                   fontFamily="JetBrains Mono, monospace"
                 >
                   {Math.round(ms)}ms
@@ -106,7 +117,6 @@ function LatencyWaterfallSvg({
             );
           })}
 
-          {/* Sequential Stage Bars */}
           {result.stages.map((st, idx) => {
             const y = padT + idx * rowH;
             const startMs =
@@ -137,7 +147,7 @@ function LatencyWaterfallSvg({
                   height={rowH - 10}
                   rx="4"
                   fill="currentColor"
-                  opacity="0.04"
+                  opacity="0.045"
                 />
                 <text
                   x={padL - 10}
@@ -146,7 +156,7 @@ function LatencyWaterfallSvg({
                   fontSize="11"
                   fontWeight={isBottleneck ? '700' : '500'}
                   fill="currentColor"
-                  opacity={isBottleneck ? '0.98' : '0.78'}
+                  opacity={isBottleneck ? '0.98' : '0.8'}
                   fontFamily="Inter, sans-serif"
                 >
                   {lang === 'vi' ? st.labelVi : st.labelEn}
@@ -176,13 +186,12 @@ function LatencyWaterfallSvg({
             );
           })}
 
-          {/* SLA Target Ceiling Line */}
           <line
             x1={slaX}
             y1={padT - 12}
             x2={slaX}
             y2={height - padB + 4}
-            stroke={headroomMs < 0 ? '#f43f5e' : '#10b981'}
+            stroke={headroomMs < 0 ? '#e11d48' : '#059669'}
             strokeWidth="2"
             strokeDasharray="5 4"
           />
@@ -192,7 +201,7 @@ function LatencyWaterfallSvg({
             textAnchor="middle"
             fontSize="10"
             fontWeight="700"
-            fill={headroomMs < 0 ? '#f43f5e' : '#10b981'}
+            fill={headroomMs < 0 ? '#e11d48' : '#059669'}
             fontFamily="JetBrains Mono, monospace"
           >
             SLA {result.slaTargetMs}ms
@@ -200,7 +209,6 @@ function LatencyWaterfallSvg({
         </svg>
       </div>
 
-      {/* SLA Headroom Progress Bar */}
       <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/60 p-3 space-y-2">
         <div className="flex items-center justify-between gap-2 text-xs font-mono-num">
           <span className="text-[var(--text-secondary)]">
@@ -209,10 +217,10 @@ function LatencyWaterfallSvg({
           <span
             className={`font-bold ${
               headroomMs < 0
-                ? 'text-rose-500'
+                ? 'text-accent-rose'
                 : utilPct > 80
-                  ? 'text-amber-500'
-                  : 'text-emerald-500'
+                  ? 'text-accent-amber'
+                  : 'text-accent-emerald'
             }`}
           >
             {activeTotal.toFixed(1)}ms / {result.slaTargetMs}ms ({utilPct.toFixed(1)}%) ·{' '}
@@ -225,10 +233,10 @@ function LatencyWaterfallSvg({
           <div
             className={`h-full rounded-full transition-all duration-150 ${
               headroomMs < 0
-                ? 'bg-rose-500'
+                ? 'bg-rose-600 dark:bg-rose-500'
                 : utilPct > 80
-                  ? 'bg-amber-500'
-                  : 'bg-emerald-500'
+                  ? 'bg-amber-600 dark:bg-amber-500'
+                  : 'bg-emerald-600 dark:bg-emerald-500'
             }`}
             style={{ width: `${clampedBarPct}%` }}
           />
@@ -238,13 +246,120 @@ function LatencyWaterfallSvg({
   );
 }
 
-export function ApiDiffLabTool({ lang }: { lang: Lang }) {
-  const [tab, setTab] = useState<ApiLabTab>('diff');
+function AuditReadinessGauge({ result, lang }: { result: OpenApiAuditResult; lang: Lang }) {
+  const radius = 42;
+  const circumference = 2 * Math.PI * radius;
+  const pct = result.maxScore > 0 ? Math.max(0, Math.min(100, (result.score / result.maxScore) * 100)) : 0;
+  const dashOffset = circumference * (1 - pct / 100);
+
+  const ringStroke =
+    !result.valid || result.score < 70
+      ? 'var(--accent-rose)'
+      : result.score < 80
+        ? 'var(--accent-amber)'
+        : result.score < 90
+          ? 'var(--accent-cyan)'
+          : 'var(--accent-emerald)';
+
+  return (
+    <div className="flex items-center gap-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)]/55 p-3.5">
+      <div className="relative w-24 h-24 shrink-0">
+        <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90" role="img" aria-label={`API Readiness Score ${result.score} out of 100`}>
+          <circle
+            cx="50"
+            cy="50"
+            r={radius}
+            fill="none"
+            stroke="currentColor"
+            strokeOpacity="0.12"
+            strokeWidth="8"
+          />
+          <circle
+            cx="50"
+            cy="50"
+            r={radius}
+            fill="none"
+            stroke={ringStroke}
+            strokeWidth="8"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={dashOffset}
+          />
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+          <span
+            className="font-mono-num text-xl font-bold leading-none"
+            style={{ color: ringStroke }}
+            data-testid="openapi-grade"
+          >
+            {result.grade}
+          </span>
+          <span
+            className="font-mono-num text-[11px] font-semibold text-[var(--text-secondary)] mt-0.5"
+            data-testid="openapi-score"
+          >
+            {result.score}/100
+          </span>
+        </div>
+      </div>
+
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex items-center gap-1.5 text-xs font-mono-num uppercase tracking-wider text-[var(--text-muted)]">
+          <IconShield className="w-3.5 h-3.5 text-accent-cyan shrink-0" />
+          <span className="truncate">
+            OpenAPI {result.summary.openApiVersion} · v{result.summary.specVersion}
+          </span>
+        </div>
+        <div className="font-display text-sm font-bold text-[var(--text-primary)] truncate">
+          {result.summary.specTitle}
+        </div>
+        <div className="text-xs font-medium" style={{ color: ringStroke }}>
+          {lang === 'vi' ? result.verdictVi : result.verdictEn}
+        </div>
+        <div className="flex flex-wrap items-center gap-2 pt-1 font-mono-num text-[11px] text-[var(--text-secondary)]">
+          <span className="text-accent-emerald font-semibold">{result.summary.passedCount} PASS</span>
+          <span>·</span>
+          <span className={result.summary.failedCount > 0 ? 'text-accent-rose font-semibold' : 'text-[var(--text-muted)]'}>
+            {result.summary.failedCount} FAIL
+          </span>
+          <span>·</span>
+          <span>{result.summary.routeCount} routes</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ApiDiffLabTool({
+  lang,
+  routeParams,
+  onUpdateRouteParams,
+}: {
+  lang: Lang;
+  routeParams?: Record<string, string>;
+  onUpdateRouteParams?: (params: Record<string, string | undefined | null>) => void;
+}) {
+  const initialTab = resolveApiDiffTab(routeParams?.tab) ?? 'diff';
+  const initialDiffPresetId =
+    initialTab === 'diff'
+      ? resolveApiDiffPresetAlias(routeParams?.preset) ?? API_DIFF_PRESETS[0].id
+      : API_DIFF_PRESETS[0].id;
+  const initialDiffPreset =
+    API_DIFF_PRESETS.find((p) => p.id === initialDiffPresetId) ?? API_DIFF_PRESETS[0];
+
+  const initialAuditPresetId =
+    initialTab === 'linter'
+      ? resolveOpenApiPresetAlias(routeParams?.preset) ?? OPENAPI_AUDIT_PRESETS[0].id
+      : OPENAPI_AUDIT_PRESETS[0].id;
+  const initialAuditPreset =
+    OPENAPI_AUDIT_PRESETS.find((p) => p.id === initialAuditPresetId) ?? OPENAPI_AUDIT_PRESETS[0];
+
+  const [tab, setTab] = useState<ApiLabTabId>(initialTab);
 
   // Tab 1: JSON / OpenAPI Diff State
-  const [activeDiffPreset, setActiveDiffPreset] = useState<string>(API_DIFF_PRESETS[0].id);
-  const [baselineJson, setBaselineJson] = useState<string>(API_DIFF_PRESETS[0].baseline);
-  const [candidateJson, setCandidateJson] = useState<string>(API_DIFF_PRESETS[0].candidate);
+  const [activeDiffPreset, setActiveDiffPreset] = useState<string>(initialDiffPreset.id);
+  const [baselineJson, setBaselineJson] = useState<string>(initialDiffPreset.baseline);
+  const [candidateJson, setCandidateJson] = useState<string>(initialDiffPreset.candidate);
   const [diffFilter, setDiffFilter] = useState<DiffFilter>('ALL');
 
   // Tab 2: Distributed Latency Budget State
@@ -252,6 +367,40 @@ export function ApiDiffLabTool({ lang }: { lang: Lang }) {
   const [slaTargetMs, setSlaTargetMs] = useState<SlaTargetMs>(LATENCY_PRESETS[1].input.slaTargetMs);
   const [stages, setStages] = useState<LatencyStageValues>({ ...LATENCY_PRESETS[1].input.stages });
   const [percentile, setPercentile] = useState<PercentileKey>('p95');
+
+  // Tab 3: OpenAPI 3.1 Security & REST Maturity Linter State
+  const [activeAuditPreset, setActiveAuditPreset] = useState<string>(initialAuditPreset.id);
+  const [openApiJson, setOpenApiJson] = useState<string>(initialAuditPreset.specJson);
+  const [auditFilter, setAuditFilter] = useState<AuditRuleFilter>('ALL');
+
+  // Sync external hash changes (e.g., user opens #/api-diff-lab?tab=linter&preset=leaky-startup)
+  useEffect(() => {
+    const nextTab = resolveApiDiffTab(routeParams?.tab);
+    if (nextTab && nextTab !== tab) {
+      setTab(nextTab);
+    }
+    if (routeParams?.preset) {
+      const targetTab = nextTab ?? tab;
+      if (targetTab === 'linter') {
+        const auditId = resolveOpenApiPresetAlias(routeParams.preset);
+        const found = auditId ? OPENAPI_AUDIT_PRESETS.find((p) => p.id === auditId) : undefined;
+        if (found && found.id !== activeAuditPreset) {
+          setActiveAuditPreset(found.id);
+          setOpenApiJson(found.specJson);
+          setAuditFilter('ALL');
+        }
+      } else if (targetTab === 'diff') {
+        const diffId = resolveApiDiffPresetAlias(routeParams.preset);
+        const found = diffId ? API_DIFF_PRESETS.find((p) => p.id === diffId) : undefined;
+        if (found && found.id !== activeDiffPreset) {
+          setActiveDiffPreset(found.id);
+          setBaselineJson(found.baseline);
+          setCandidateJson(found.candidate);
+          setDiffFilter('ALL');
+        }
+      }
+    }
+  }, [routeParams?.tab, routeParams?.preset]);
 
   const diffResult = useMemo(
     () => diffJsonPayloads(baselineJson, candidateJson),
@@ -276,6 +425,36 @@ export function ApiDiffLabTool({ lang }: { lang: Lang }) {
     [stages, slaTargetMs],
   );
 
+  const auditResult = useMemo(() => auditOpenApiSpec(openApiJson), [openApiJson]);
+
+  const filteredAuditRules = useMemo(() => {
+    if (auditFilter === 'FAILED') return auditResult.rules.filter((r) => !r.passed);
+    if (auditFilter === 'PASSED') return auditResult.rules.filter((r) => r.passed);
+    return auditResult.rules;
+  }, [auditResult.rules, auditFilter]);
+
+  const auditMarkdown = useMemo(() => exportOpenApiAuditMarkdown(auditResult), [auditResult]);
+
+  const criticalFails = useMemo(
+    () => auditResult.rules.filter((r) => !r.passed && r.severity === 'CRITICAL').length,
+    [auditResult.rules],
+  );
+  const highFails = useMemo(
+    () => auditResult.rules.filter((r) => !r.passed && r.severity === 'HIGH').length,
+    [auditResult.rules],
+  );
+
+  const handleTabChange = (nextTab: ApiLabTabId) => {
+    setTab(nextTab);
+    if (nextTab === 'linter') {
+      onUpdateRouteParams?.({ tab: 'linter', preset: activeAuditPreset || undefined });
+    } else if (nextTab === 'latency') {
+      onUpdateRouteParams?.({ tab: 'latency', preset: activeLatPreset || undefined });
+    } else {
+      onUpdateRouteParams?.({ tab: 'diff', preset: activeDiffPreset || undefined });
+    }
+  };
+
   const applyDiffPreset = (id: string) => {
     const found = API_DIFF_PRESETS.find((p) => p.id === id);
     if (!found) return;
@@ -283,6 +462,7 @@ export function ApiDiffLabTool({ lang }: { lang: Lang }) {
     setBaselineJson(found.baseline);
     setCandidateJson(found.candidate);
     setDiffFilter('ALL');
+    onUpdateRouteParams?.({ tab: 'diff', preset: found.id });
   };
 
   const handleSwapPayloads = () => {
@@ -305,6 +485,7 @@ export function ApiDiffLabTool({ lang }: { lang: Lang }) {
     setActiveLatPreset(found.id);
     setSlaTargetMs(found.input.slaTargetMs);
     setStages({ ...found.input.stages });
+    onUpdateRouteParams?.({ tab: 'latency', preset: found.id });
   };
 
   const updateStage = (stageId: LatencyStageId, value: number) => {
@@ -312,8 +493,21 @@ export function ApiDiffLabTool({ lang }: { lang: Lang }) {
     setStages((prev) => ({ ...prev, [stageId]: value }));
   };
 
+  const applyAuditPreset = (id: string) => {
+    const found = OPENAPI_AUDIT_PRESETS.find((p) => p.id === id);
+    if (!found) return;
+    setActiveAuditPreset(found.id);
+    setOpenApiJson(found.specJson);
+    setAuditFilter('ALL');
+    onUpdateRouteParams?.({ tab: 'linter', preset: found.id });
+  };
+
   const handleDownloadPrMd = () => {
     downloadTextFile('api-contract-diff-report.md', `\uFEFF${prMarkdown}`, 'text/markdown;charset=utf-8');
+  };
+
+  const handleDownloadAuditMd = () => {
+    downloadTextFile('openapi-security-audit.md', `\uFEFF${auditMarkdown}`, 'text/markdown;charset=utf-8');
   };
 
   const verdictTone =
@@ -332,6 +526,15 @@ export function ApiDiffLabTool({ lang }: { lang: Lang }) {
         ? 'amber'
         : 'rose';
 
+  const auditTone =
+    !auditResult.valid || auditResult.score < 70
+      ? 'rose'
+      : auditResult.score < 80
+        ? 'amber'
+        : auditResult.score < 90
+          ? 'cyan'
+          : 'emerald';
+
   return (
     <div>
       <ToolHeader
@@ -339,18 +542,18 @@ export function ApiDiffLabTool({ lang }: { lang: Lang }) {
         accent="cyan"
         title={t(
           lang,
-          'So Sánh JSON/OpenAPI & Ngân Sách Độ Trễ SLA',
-          'JSON / OpenAPI Payload Diff & SLA Latency Budget Inspector',
+          'So Sánh JSON/OpenAPI, Ngân Sách SLA & Kiểm Toán Bảo Mật 3.1',
+          'JSON / OpenAPI Diff, SLA Waterfall & OpenAPI 3.1 Security Linter',
         )}
         subtitle={t(
           lang,
-          'So sánh cấu trúc JSON/OpenAPI đệ quy tự động bắt Breaking Change, đo chênh lệch dung lượng Gzip, xuất bảng PR Markdown và mô phỏng thác độ trễ 6 tầng P50/P95/P99 + Apdex.',
-          'Deep structural JSON/OpenAPI diff with automatic breaking-change detection, gzip byte delta, PR Review Markdown export, and 6-stage distributed SLA latency waterfall.',
+          'Phòng thí nghiệm API 3 chế độ: bắt Breaking Change đệ quy, mô phỏng thác độ trễ 6 tầng P50/P95/P99 + Apdex và kiểm toán 10 luật OWASP API Security / REST Maturity cho đặc tả OpenAPI 3.1.',
+          '3-in-1 API architecture workbench: recursive breaking-change diff, 6-stage P50/P95/P99 SLA waterfall, and deterministic 10-rule OWASP API Security & OpenAPI 3.1 REST maturity auditor.',
         )}
         actions={
-          <SegmentedTabs<ApiLabTab>
+          <SegmentedTabs<ApiLabTabId>
             value={tab}
-            onChange={setTab}
+            onChange={handleTabChange}
             options={[
               {
                 value: 'diff',
@@ -358,7 +561,11 @@ export function ApiDiffLabTool({ lang }: { lang: Lang }) {
               },
               {
                 value: 'latency',
-                label: t(lang, 'Ngân sách Độ trễ SLA', 'SLA Latency Waterfall'),
+                label: t(lang, 'Ngân sách SLA', 'SLA Waterfall'),
+              },
+              {
+                value: 'linter',
+                label: t(lang, 'Kiểm toán OpenAPI 3.1', 'OpenAPI 3.1 Linter'),
               },
             ]}
           />
@@ -377,7 +584,7 @@ export function ApiDiffLabTool({ lang }: { lang: Lang }) {
                   onClick={() => applyDiffPreset(preset.id)}
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                     activeDiffPreset === preset.id
-                      ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-500'
+                      ? 'border-cyan-700/45 dark:border-cyan-500/50 bg-[var(--accent-cyan-soft)] text-accent-cyan'
                       : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                   }`}
                 >
@@ -406,7 +613,7 @@ export function ApiDiffLabTool({ lang }: { lang: Lang }) {
               <button
                 type="button"
                 onClick={handleDownloadPrMd}
-                className="inline-flex items-center gap-1 rounded-md bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold px-2.5 py-1.5 text-xs cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-md bg-cyan-700 hover:bg-cyan-800 dark:bg-cyan-500 dark:hover:bg-cyan-400 text-white dark:text-slate-950 font-semibold px-2.5 py-1.5 text-xs cursor-pointer"
               >
                 <IconDownload className="w-3.5 h-3.5" />
                 .MD
@@ -532,7 +739,7 @@ export function ApiDiffLabTool({ lang }: { lang: Lang }) {
                     onClick={() => setDiffFilter(key)}
                     className={`px-2 py-1 rounded text-[11px] font-mono-num border transition-colors cursor-pointer ${
                       diffFilter === key
-                        ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-500 font-semibold'
+                        ? 'border-cyan-700/45 dark:border-cyan-500/50 bg-[var(--accent-cyan-soft)] text-accent-cyan font-semibold'
                         : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
                     }`}
                   >
@@ -543,12 +750,12 @@ export function ApiDiffLabTool({ lang }: { lang: Lang }) {
             }
           >
             {!diffResult.valid ? (
-              <div className="flex items-center gap-2 text-xs font-mono-num text-rose-500 py-3">
+              <div className="flex items-center gap-2 text-xs font-mono-num text-accent-rose py-3">
                 <IconAlert className="w-4 h-4 shrink-0" />
                 <span>{diffResult.error}</span>
               </div>
             ) : filteredChanges.length === 0 ? (
-              <div className="flex items-center gap-2 text-xs text-emerald-500 py-4">
+              <div className="flex items-center gap-2 text-xs text-accent-emerald py-4">
                 <IconCheck className="w-4 h-4 shrink-0" />
                 <span>
                   {diffResult.counts.total === 0
@@ -587,10 +794,10 @@ export function ApiDiffLabTool({ lang }: { lang: Lang }) {
                           <span
                             className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
                               entry.severity === 'BREAKING'
-                                ? 'bg-rose-500/15 text-rose-500 border-rose-500/35'
+                                ? 'bg-[var(--accent-rose-soft)] text-accent-rose border-rose-700/30 dark:border-rose-500/35'
                                 : entry.severity === 'NON_BREAKING'
-                                  ? 'bg-emerald-500/15 text-emerald-500 border-emerald-500/35'
-                                  : 'bg-cyan-500/15 text-cyan-500 border-cyan-500/35'
+                                  ? 'bg-[var(--accent-emerald-soft)] text-accent-emerald border-emerald-700/30 dark:border-emerald-500/35'
+                                  : 'bg-[var(--accent-cyan-soft)] text-accent-cyan border-cyan-700/30 dark:border-cyan-500/35'
                             }`}
                           >
                             {entry.severity}
@@ -602,10 +809,10 @@ export function ApiDiffLabTool({ lang }: { lang: Lang }) {
                         <td className="px-3 py-2 text-[var(--text-primary)] font-semibold break-all">
                           {entry.path}
                         </td>
-                        <td className="px-3 py-2 text-rose-400/90 max-w-[160px] truncate">
+                        <td className="px-3 py-2 text-accent-rose max-w-[160px] truncate">
                           {entry.baselineValue}
                         </td>
-                        <td className="px-3 py-2 text-emerald-400/90 max-w-[160px] truncate">
+                        <td className="px-3 py-2 text-accent-emerald max-w-[160px] truncate">
                           {entry.candidateValue}
                         </td>
                         <td className="px-3 py-2 font-sans text-[var(--text-secondary)]">
@@ -619,7 +826,7 @@ export function ApiDiffLabTool({ lang }: { lang: Lang }) {
             )}
           </Panel>
         </div>
-      ) : (
+      ) : tab === 'latency' ? (
         <div className="space-y-5">
           {/* Latency Presets & SLA Target Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -631,7 +838,7 @@ export function ApiDiffLabTool({ lang }: { lang: Lang }) {
                   onClick={() => applyLatencyPreset(preset.id)}
                   className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                     activeLatPreset === preset.id
-                      ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-500'
+                      ? 'border-cyan-700/45 dark:border-cyan-500/50 bg-[var(--accent-cyan-soft)] text-accent-cyan'
                       : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                   }`}
                 >
@@ -695,7 +902,6 @@ export function ApiDiffLabTool({ lang }: { lang: Lang }) {
 
           {/* Main 12-Col Waterfall Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            {/* Left 6 Stage Sliders */}
             <div className="lg:col-span-4">
               <Panel
                 title={t(lang, '6 Tầng Xử Lý Request (P50 Base ms)', '6 Request Pipeline Stages (P50 ms)')}
@@ -715,7 +921,7 @@ export function ApiDiffLabTool({ lang }: { lang: Lang }) {
                               {lang === 'vi' ? spec.labelVi : spec.labelEn}
                             </span>
                           </span>
-                          <span className="font-mono-num font-bold text-cyan-500 shrink-0">
+                          <span className="font-mono-num font-bold text-accent-cyan shrink-0">
                             {st.p50Ms}ms
                           </span>
                         </div>
@@ -727,7 +933,7 @@ export function ApiDiffLabTool({ lang }: { lang: Lang }) {
                           aria-label={spec.labelEn}
                           value={stages[spec.id]}
                           onChange={(e) => updateStage(spec.id, Number(e.target.value))}
-                          className="w-full accent-cyan-500"
+                          className="w-full accent-cyan-600 dark:accent-cyan-500"
                         />
                         <div className="flex justify-between font-mono-num text-[10px] text-[var(--text-muted)]">
                           <span>
@@ -744,7 +950,6 @@ export function ApiDiffLabTool({ lang }: { lang: Lang }) {
               </Panel>
             </div>
 
-            {/* Right Waterfall SVG & Recommendations */}
             <div className="lg:col-span-8 space-y-4">
               <Panel
                 title={t(
@@ -768,7 +973,7 @@ export function ApiDiffLabTool({ lang }: { lang: Lang }) {
                 )}
               >
                 {latencyResult.recommendations.length === 0 ? (
-                  <div className="flex items-center gap-2 text-xs text-emerald-500 py-2">
+                  <div className="flex items-center gap-2 text-xs text-accent-emerald py-2">
                     <IconCheck className="w-4 h-4 shrink-0" />
                     <span>
                       {t(
@@ -785,10 +990,10 @@ export function ApiDiffLabTool({ lang }: { lang: Lang }) {
                         key={rec.stageId}
                         className={`rounded-lg border p-3 text-xs space-y-1 ${
                           rec.priority === 'P0'
-                            ? 'border-rose-500/40 bg-rose-500/10'
+                            ? 'border-rose-700/30 dark:border-rose-500/40 bg-[var(--accent-rose-soft)]'
                             : rec.priority === 'P1'
-                              ? 'border-amber-500/40 bg-amber-500/10'
-                              : 'border-cyan-500/35 bg-cyan-500/10'
+                              ? 'border-amber-700/30 dark:border-amber-500/40 bg-[var(--accent-amber-soft)]'
+                              : 'border-cyan-700/30 dark:border-cyan-500/35 bg-[var(--accent-cyan-soft)]'
                         }`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -796,13 +1001,270 @@ export function ApiDiffLabTool({ lang }: { lang: Lang }) {
                             <span className="font-mono-num mr-1.5">[{rec.priority}]</span>
                             {lang === 'vi' ? rec.titleVi : rec.titleEn}
                           </span>
-                          <span className="font-mono-num text-[11px] font-bold text-emerald-500 shrink-0">
+                          <span className="font-mono-num text-[11px] font-bold text-accent-emerald shrink-0">
                             Est. -{rec.estimatedP99SavingsMs}ms P99 ({rec.shareP99Pct}% share)
                           </span>
                         </div>
                         <p className="text-[var(--text-secondary)] leading-relaxed">
                           {lang === 'vi' ? rec.detailVi : rec.detailEn}
                         </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Panel>
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* TAB 3: OpenAPI 3.1 Security & REST Maturity Linter */
+        <div className="space-y-5" data-testid="openapi-linter-panel">
+          {/* Presets & Report Export Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              {OPENAPI_AUDIT_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  data-openapi-preset={preset.id}
+                  onClick={() => applyAuditPreset(preset.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                    activeAuditPreset === preset.id
+                      ? 'border-cyan-700/45 dark:border-cyan-500/50 bg-[var(--accent-cyan-soft)] text-accent-cyan'
+                      : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                  }`}
+                >
+                  <span>{lang === 'vi' ? preset.nameVi : preset.nameEn}</span>
+                  <span className="font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-hairline)]">
+                    {preset.badge}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <CopyButton
+                text={auditMarkdown}
+                label={t(lang, 'Chép Audit Report .md', 'Copy Audit Report .md')}
+                copiedLabel={t(lang, 'Đã chép', 'Copied')}
+              />
+              <button
+                type="button"
+                onClick={handleDownloadAuditMd}
+                className="inline-flex items-center gap-1 rounded-md bg-cyan-700 hover:bg-cyan-800 dark:bg-cyan-500 dark:hover:bg-cyan-400 text-white dark:text-slate-950 font-semibold px-2.5 py-1.5 text-xs cursor-pointer"
+              >
+                <IconDownload className="w-3.5 h-3.5" />
+                .MD
+              </button>
+            </div>
+          </div>
+
+          {/* Top 4 Audit KPI Tiles */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <StatTile
+              label={t(lang, 'Điểm Sẵn Sàng API', 'API Readiness Score')}
+              value={auditResult.valid ? `${auditResult.score} / 100` : 'ERROR'}
+              sub={lang === 'vi' ? auditResult.verdictVi : auditResult.verdictEn}
+              tone={auditTone}
+            />
+            <StatTile
+              label={t(lang, 'Xếp Hạng Bảo Mật', 'Security Grade')}
+              value={`Grade ${auditResult.grade}`}
+              sub={`${auditResult.summary.passedCount}/10 ${t(lang, 'luật đạt chuẩn', 'rules passing')}`}
+              tone={auditTone}
+            />
+            <StatTile
+              label={t(lang, 'Cảnh Báo OWASP / REST', 'OWASP / REST Findings')}
+              value={`${auditResult.summary.failedCount} ${t(lang, 'lỗi', 'failed')}`}
+              sub={`${criticalFails} critical · ${highFails} high`}
+              tone={auditResult.summary.failedCount > 0 ? 'rose' : 'emerald'}
+            />
+            <StatTile
+              label={t(lang, 'Phạm Vi Đặc Tả', 'Spec Coverage')}
+              value={`${auditResult.summary.routeCount} routes`}
+              sub={`${auditResult.summary.operationCount} ops · OpenAPI ${auditResult.summary.openApiVersion}`}
+              tone="cyan"
+            />
+          </div>
+
+          {/* Main 12-Col Auditor Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            {/* Left Spec Editor & Radial Score Gauge */}
+            <div className="lg:col-span-5 space-y-4">
+              <AuditReadinessGauge result={auditResult} lang={lang} />
+
+              <Panel
+                title={t(lang, 'Đặc Tả JSON OpenAPI 3.1 (Dán & Quét Tức Thì)', 'OpenAPI 3.1 JSON Spec (Live Deterministic Scan)')}
+                right={
+                  <button
+                    type="button"
+                    onClick={() => formatEditorJson(openApiJson, setOpenApiJson)}
+                    className="px-2 py-1 rounded text-xs border border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] cursor-pointer"
+                  >
+                    Format
+                  </button>
+                }
+              >
+                <textarea
+                  rows={18}
+                  aria-label="OpenAPI 3.1 Specification JSON"
+                  value={openApiJson}
+                  onChange={(e) => {
+                    setActiveAuditPreset('');
+                    setOpenApiJson(e.target.value);
+                  }}
+                  spellCheck={false}
+                  className="input-pro w-full rounded-lg p-3 font-mono-num text-xs leading-relaxed"
+                />
+              </Panel>
+            </div>
+
+            {/* Right 10-Rule OWASP & REST Security Checklist */}
+            <div className="lg:col-span-7">
+              <Panel
+                title={t(
+                  lang,
+                  `10 Luật Bảo Mật OWASP API & Chuẩn REST (${auditResult.summary.passedCount}/10 Đạt)`,
+                  `10 OWASP API Security & REST Maturity Rules (${auditResult.summary.passedCount}/10 Passed)`,
+                )}
+                right={
+                  <div className="flex flex-wrap items-center gap-1">
+                    {(
+                      [
+                        ['ALL', `All (${auditResult.rules.length})`],
+                        ['FAILED', `Failed (${auditResult.summary.failedCount})`],
+                        ['PASSED', `Passed (${auditResult.summary.passedCount})`],
+                      ] as [AuditRuleFilter, string][]
+                    ).map(([key, label]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setAuditFilter(key)}
+                        className={`px-2 py-1 rounded text-[11px] font-mono-num border transition-colors cursor-pointer ${
+                          auditFilter === key
+                            ? 'border-cyan-700/45 dark:border-cyan-500/50 bg-[var(--accent-cyan-soft)] text-accent-cyan font-semibold'
+                            : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                }
+              >
+                {!auditResult.valid ? (
+                  <div className="flex items-center gap-2 text-xs font-mono-num text-accent-rose py-4">
+                    <IconAlert className="w-4 h-4 shrink-0" />
+                    <span>{auditResult.error}</span>
+                  </div>
+                ) : filteredAuditRules.length === 0 ? (
+                  <div className="flex items-center gap-2 text-xs text-accent-emerald py-4">
+                    <IconCheck className="w-4 h-4 shrink-0" />
+                    <span>
+                      {t(
+                        lang,
+                        'Không có luật nào khớp bộ lọc — toàn bộ tiêu chí đang đạt chuẩn!',
+                        'No rules match this filter — zero violations found!',
+                      )}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5" data-testid="openapi-rules-list">
+                    {filteredAuditRules.map((rule) => (
+                      <div
+                        key={rule.id}
+                        data-rule-id={rule.id}
+                        data-rule-passed={rule.passed ? 'true' : 'false'}
+                        className={`rounded-lg border p-3 text-xs space-y-2 ${
+                          rule.passed
+                            ? 'border-[var(--border-hairline)] bg-[var(--bg-elevated)]/40'
+                            : rule.severity === 'CRITICAL'
+                              ? 'border-rose-700/35 dark:border-rose-500/40 bg-[var(--accent-rose-soft)]'
+                              : 'border-amber-700/35 dark:border-amber-500/40 bg-[var(--accent-amber-soft)]'
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="flex items-start gap-2 min-w-0">
+                            <span
+                              className={`mt-0.5 shrink-0 ${
+                                rule.passed ? 'text-accent-emerald' : 'text-accent-rose'
+                              }`}
+                            >
+                              {rule.passed ? (
+                                <IconCheck className="w-4 h-4" />
+                              ) : (
+                                <IconAlert className="w-4 h-4" />
+                              )}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="font-mono-num text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)]">
+                                  {rule.code}
+                                </span>
+                                <span className="font-mono-num text-[10px] text-[var(--text-muted)]">
+                                  {rule.owaspRef}
+                                </span>
+                                {!rule.passed && (
+                                  <span
+                                    className={`font-mono-num text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                                      rule.severity === 'CRITICAL'
+                                        ? 'bg-rose-700/15 text-accent-rose'
+                                        : 'bg-amber-700/15 text-accent-amber'
+                                    }`}
+                                  >
+                                    {rule.severity}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="font-semibold text-[var(--text-primary)] mt-1">
+                                {lang === 'vi' ? rule.titleVi : rule.titleEn}
+                              </div>
+                            </div>
+                          </div>
+
+                          <span
+                            className={`font-mono-num text-[11px] font-bold px-2 py-0.5 rounded border shrink-0 ${
+                              rule.passed
+                                ? 'bg-[var(--accent-emerald-soft)] text-accent-emerald border-emerald-700/25 dark:border-emerald-500/35'
+                                : 'bg-[var(--accent-rose-soft)] text-accent-rose border-rose-700/25 dark:border-rose-500/35'
+                            }`}
+                          >
+                            {rule.passed ? `+${rule.earned}/${rule.weight}` : `0/${rule.weight}`}
+                          </span>
+                        </div>
+
+                        <p className="text-[var(--text-secondary)] leading-relaxed pl-6">
+                          {lang === 'vi' ? rule.summaryVi : rule.summaryEn}
+                        </p>
+
+                        {!rule.passed && (
+                          <div className="pl-6 space-y-2">
+                            {rule.failingPaths.length > 0 && (
+                              <div className="space-y-1">
+                                <div className="font-mono-num text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                                  {t(lang, 'Đường dẫn JSON vi phạm:', 'Failing JSON Paths:')}
+                                </div>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {rule.failingPaths.map((p) => (
+                                    <code
+                                      key={p}
+                                      className="font-mono-num text-[11px] px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-accent-rose break-all"
+                                    >
+                                      {p}
+                                    </code>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            <div className="text-[11px] text-[var(--text-primary)] bg-[var(--bg-surface)]/80 border border-[var(--border-hairline)] rounded-md px-2.5 py-1.5 leading-relaxed">
+                              <strong className="font-mono-num text-[10px] uppercase tracking-wider text-accent-cyan mr-1.5">
+                                {t(lang, 'Khắc phục:', 'Fix:')}
+                              </strong>
+                              {lang === 'vi' ? rule.remediationVi : rule.remediationEn}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
