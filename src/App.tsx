@@ -29,6 +29,7 @@ import {
 } from './components/Icons';
 import { SegmentedTabs } from './components/UiPrimitives';
 
+const LiveArchWorkbenchHero = lazy(() => import('./components/LiveArchWorkbenchHero'));
 const CommandPalette = lazy(() =>
   import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette })),
 );
@@ -360,7 +361,7 @@ export function App() {
               TVT PRO TOOLS
             </div>
             <div className="font-mono-num text-[10px] text-[var(--text-muted)] mt-0.5">
-              12 ENGINES · v2.5
+              12 ENGINES · v3.0
             </div>
           </div>
         </button>
@@ -639,7 +640,7 @@ export function App() {
                 <div className="relative flex flex-col lg:flex-row lg:items-end justify-between gap-5">
                   <div className="max-w-2xl">
                     <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-amber-700/30 dark:border-amber-500/35 bg-[var(--accent-amber-soft)] font-mono-num text-[11px] font-semibold text-accent-amber uppercase tracking-wider mb-3">
-                      <span>TVT STUDIO · PRO TOOLS v2.5</span>
+                      <span>TVT STUDIO · PRO TOOLS v3.0</span>
                     </div>
                     <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-[var(--text-primary)] leading-[1.12]">
                       {t(
@@ -661,7 +662,7 @@ export function App() {
                     {[
                       ['12', t(lang, 'Công cụ VIP PRO', 'Precision Engines'), 'text-accent-amber'],
                       ['0 KB', t(lang, 'Gửi lên Server', 'Uploaded to Cloud'), 'text-accent-emerald'],
-                      ['v2.5', t(lang, 'OpenAPI 3.1 & Share', 'OpenAPI 3.1 & URLs'), 'text-accent-cyan'],
+                      ['v3.0', t(lang, '60fps ERD & OWASP', '60fps ERD & OWASP'), 'text-accent-cyan'],
                       ['Ctrl+K', t(lang, 'Phím tắt (? / Esc)', 'Shortcuts (? / Esc)'), 'text-[var(--text-primary)]'],
                     ].map(([val, lbl, cls]) => (
                       <div
@@ -675,6 +676,21 @@ export function App() {
                   </div>
                 </div>
               </section>
+
+              {/* 60fps Interactive SQL ERD & OWASP Attack Probe Workbench (v3.0) */}
+              <Suspense
+                fallback={
+                  <div className="surface-panel flex h-[380px] items-center justify-center rounded-2xl font-mono-num text-xs text-[var(--text-muted)]">
+                    {t(lang, 'Đang khởi tạo bàn thử nghiệm 60fps SQL ERD & OWASP...', 'Initializing 60fps SQL ERD & OWASP Radar...')}
+                  </div>
+                }
+              >
+                <LiveArchWorkbenchHero
+                  lang={lang}
+                  theme={theme}
+                  onLaunchTool={navigateToTool}
+                />
+              </Suspense>
 
               {/* Filter & Search Bar */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
