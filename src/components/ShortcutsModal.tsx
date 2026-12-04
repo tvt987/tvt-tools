@@ -13,10 +13,10 @@ interface ShortcutRow {
 const SHORTCUTS: readonly ShortcutRow[] = [
   {
     keys: ['Ctrl', 'K'],
-    labelVi: 'Mở Bảng Lệnh Nhanh (Quick Jump)',
-    labelEn: 'Quick Jump Command Palette',
-    noteVi: 'Tìm và nhảy tức thì tới bất kỳ công cụ nào (Cmd+K trên macOS)',
-    noteEn: 'Search and jump to any of the 30 engines (Cmd+K on macOS)',
+    labelVi: 'Mở Bảng Lệnh Nhanh (Fuzzy + Danh mục/Thẻ)',
+    labelEn: 'Instant Fuzzy Command Palette (30 Tools)',
+    noteVi: 'Lọc mờ theo danh mục/thẻ (@eng, @biz, #owasp), dùng ↑↓/Tab/Enter (Cmd+K trên macOS)',
+    noteEn: 'Fuzzy category/tag filter (@eng, @biz, #owasp) with ↑↓/Tab/Enter (Cmd+K on macOS)',
   },
   {
     keys: ['Esc'],
@@ -82,7 +82,7 @@ export function ShortcutsModal({
       data-testid="shortcuts-modal"
     >
       <div
-        className="w-full max-w-lg surface-panel rounded-xl shadow-2xl overflow-hidden"
+        className="w-full max-w-lg surface-panel modal-enter rounded-xl shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3 px-4 py-3.5 hairline-b bg-[var(--bg-elevated)]/65">
@@ -142,7 +142,7 @@ export function ShortcutsModal({
 
         <div className="flex items-center justify-between px-4 py-2.5 text-[11px] font-mono-num text-[var(--text-muted)] hairline-t bg-[var(--bg-elevated)]/60">
           <span>{t(lang, 'Nhấn ? hoặc Esc để đóng', 'Press ? or Esc to close')}</span>
-          <span>TVT PRO TOOLS v5.0</span>
+          <span>TVT PRO TOOLS v6.0</span>
         </div>
       </div>
     </div>

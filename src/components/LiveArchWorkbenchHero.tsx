@@ -13,6 +13,13 @@ import {
   type ErdTableNode,
   type OwaspProbeId,
 } from '../engines/liveArchBenchEngine';
+import {
+  clampFrameDelta,
+  createFpsTracker,
+  getReducedMotionPreference,
+  shouldRunAnimationLoop,
+  subscribeReducedMotion,
+} from '../engines/v6/motionRuntime';
 import { t, type Lang, type Theme, type ToolSlug } from '../i18n/toolsMeta';
 import { IconArrowRight, IconCheck } from './Icons';
 
@@ -34,16 +41,23 @@ export default function LiveArchWorkbenchHero({
   const [tables, setTables] = useState<ErdTableNode[]>(() => [...INITIAL_ERD_TABLES]);
   const [edges, setEdges] = useState<ErdRelationEdge[]>(() => [...INITIAL_ERD_EDGES]);
   const [mitigated, setMitigated] = useState<Record<OwaspProbeId, boolean>>(() =>
-    createDefaultMitigationMap(false)
+    createDefaultMitigationMap(false),
   );
   const [draggingId, setDraggingId] = useState<ErdTableId | null>(null);
+  const [liveFps, setLiveFps] = useState<number>(60);
+  const [loopStatus, setLoopStatus] = useState<'running' | 'paused' | 'reduced'>(() =>
+    getReducedMotionPreference() ? 'reduced' : 'running',
+  );
 
+  const sectionRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const dragOffsetRef = useRef({ dx: 0, dy: 0 });
   const tablesRef = useRef(tables);
   const edgesRef = useRef(edges);
   const modeRef = useRef(mode);
   const themeRef = useRef(theme);
+  const simTimeMsRef = useRef(0);
+  const drawFrameRef = useRef<((simMs: number) => void) | null>(null);
 
   const erdPlan = useMemo(() => evaluateErdJoinPlan(tables, edges), [tables, edges]);
   const owaspRadar = useMemo(() => evaluateOwaspRadar(mitigated), [mitigated]);
@@ -55,9 +69,11 @@ export default function LiveArchWorkbenchHero({
     modeRef.current = mode;
     themeRef.current = theme;
     radarRef.current = owaspRadar;
+    // Immediately re-paint frame when state changes (important when reduced-motion or paused)
+    drawFrameRef.current?.(simTimeMsRef.current);
   }, [tables, edges, mode, theme, owaspRadar]);
 
-  // 60fps HiDPI Canvas Render Loop (SQL ERD Join Packets OR OWASP Attack Probe Radar)
+  // 60fps HiDPI Canvas Render Loop with visibilitychange + IntersectionObserver + reduced-motion guard
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -65,15 +81,21 @@ export default function LiveArchWorkbenchHero({
     if (!ctx) return;
 
     let rafId = 0;
+    let prevNow: number | null = null;
+    let documentHidden = typeof document !== 'undefined' ? document.hidden : false;
+    let isIntersecting = true;
+    let reducedMotion = getReducedMotionPreference();
+    const fpsTracker = createFpsTracker(500);
 
-    const draw = (now: number) => {
-      rafId = window.requestAnimationFrame(draw);
+    const renderFrame = (simMs: number) => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const cssW = canvas.clientWidth || 760;
       const cssH = canvas.clientHeight || 355;
-      if (canvas.width !== Math.floor(cssW * dpr) || canvas.height !== Math.floor(cssH * dpr)) {
-        canvas.width = Math.floor(cssW * dpr);
-        canvas.height = Math.floor(cssH * dpr);
+      const targetW = Math.floor(cssW * dpr);
+      const targetH = Math.floor(cssH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
       }
       ctx.save();
       ctx.scale(dpr, dpr);
@@ -130,7 +152,7 @@ export default function LiveArchWorkbenchHero({
           // Flowing query index packets
           const speed = edge.hasCoveringIndex ? 0.00075 : 0.00032;
           for (let p = 0; p < 3; p += 1) {
-            const u = ((now * speed + p / 3 + ei * 0.17) % 1);
+            const u = (simMs * speed + p / 3 + ei * 0.17) % 1;
             const inv = 1 - u;
             const px = inv * inv * x1 + 2 * inv * u * mx + u * u * x2;
             const py = inv * inv * y1 + 2 * inv * u * my + u * u * y2;
@@ -174,7 +196,9 @@ export default function LiveArchWorkbenchHero({
 
           ctx.fillStyle = '#ffffff';
           const compact = cssW < 540;
-          ctx.font = compact ? '700 9px "JetBrains Mono", monospace' : '700 11px "JetBrains Mono", monospace';
+          ctx.font = compact
+            ? '700 9px "JetBrains Mono", monospace'
+            : '700 11px "JetBrains Mono", monospace';
           ctx.fillText(tbl.name, x + 6, y + 16);
           if (!compact) {
             ctx.font = '500 9px "JetBrains Mono", monospace';
@@ -182,7 +206,9 @@ export default function LiveArchWorkbenchHero({
           }
 
           // Columns
-          ctx.font = compact ? '500 8.5px "JetBrains Mono", monospace' : '500 10px "JetBrains Mono", monospace';
+          ctx.font = compact
+            ? '500 8.5px "JetBrains Mono", monospace'
+            : '500 10px "JetBrains Mono", monospace';
           tbl.columns.slice(0, 3).forEach((col, ci) => {
             const cy = y + 40 + ci * 18;
             ctx.fillStyle = col.isPk
@@ -217,7 +243,7 @@ export default function LiveArchWorkbenchHero({
         }
 
         // Rotating sweep beam
-        const sweepAngle = (now * 0.0014) % (Math.PI * 2);
+        const sweepAngle = (simMs * 0.0014) % (Math.PI * 2);
         ctx.beginPath();
         ctx.moveTo(cx, cy);
         ctx.arc(cx, cy, maxR, sweepAngle - 0.35, sweepAngle);
@@ -263,7 +289,7 @@ export default function LiveArchWorkbenchHero({
           ctx.stroke();
 
           // Incoming attack packet
-          const prog = ((now * 0.0009 + idx * 0.21) % 1);
+          const prog = (simMs * 0.0009 + idx * 0.21) % 1;
           const px = ox + (tx - ox) * prog;
           const py = oy + (ty - oy) * prog;
           ctx.beginPath();
@@ -288,8 +314,100 @@ export default function LiveArchWorkbenchHero({
       ctx.restore();
     };
 
-    rafId = window.requestAnimationFrame(draw);
-    return () => window.cancelAnimationFrame(rafId);
+    drawFrameRef.current = renderFrame;
+
+    const stopLoop = () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      prevNow = null;
+      fpsTracker.reset();
+    };
+
+    const tick = (now: number) => {
+      if (!shouldRunAnimationLoop({ documentHidden, isIntersecting, reducedMotion })) {
+        stopLoop();
+        return;
+      }
+
+      // Clamped real delta: dt = Math.min((now - prev) / 1000, 0.05)
+      const dt = clampFrameDelta(now, prevNow, 0.05);
+      prevNow = now;
+      simTimeMsRef.current += dt * 1000;
+
+      const sampledFps = fpsTracker.sample(now);
+      if (sampledFps !== null) {
+        setLiveFps(sampledFps);
+      }
+
+      renderFrame(simTimeMsRef.current);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const syncLoopLifecycle = () => {
+      if (reducedMotion) {
+        stopLoop();
+        setLoopStatus('reduced');
+        renderFrame(simTimeMsRef.current);
+        return;
+      }
+
+      if (shouldRunAnimationLoop({ documentHidden, isIntersecting, reducedMotion })) {
+        setLoopStatus('running');
+        if (rafId === 0) {
+          prevNow = null;
+          rafId = window.requestAnimationFrame(tick);
+        }
+      } else {
+        stopLoop();
+        setLoopStatus('paused');
+      }
+    };
+
+    const onVisibilityChange = () => {
+      documentHidden = document.hidden;
+      syncLoopLifecycle();
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined' && sectionRef.current) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          isIntersecting = entry.isIntersecting;
+          syncLoopLifecycle();
+        },
+        { threshold: 0.05 },
+      );
+      observer.observe(sectionRef.current);
+    }
+
+    const unsubscribeMotion = subscribeReducedMotion((nextReduced) => {
+      reducedMotion = nextReduced;
+      syncLoopLifecycle();
+    });
+
+    const onResize = () => {
+      renderFrame(simTimeMsRef.current);
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+
+    // Initial paint + lifecycle start
+    renderFrame(simTimeMsRef.current);
+    syncLoopLifecycle();
+
+    return () => {
+      stopLoop();
+      drawFrameRef.current = null;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('resize', onResize);
+      observer?.disconnect();
+      unsubscribeMotion();
+    };
   }, []);
 
   // Pointer drag handlers for SQL ERD table nodes
@@ -319,7 +437,7 @@ export default function LiveArchWorkbenchHero({
     const mx = (e.clientX - rect.left) / scaleX;
     const my = (e.clientY - rect.top) / scaleY;
     setTables((prev) =>
-      moveErdTable(prev, draggingId, mx - dragOffsetRef.current.dx, my - dragOffsetRef.current.dy)
+      moveErdTable(prev, draggingId, mx - dragOffsetRef.current.dx, my - dragOffsetRef.current.dy),
     );
   };
 
@@ -327,6 +445,7 @@ export default function LiveArchWorkbenchHero({
 
   return (
     <section
+      ref={sectionRef}
       data-testid="tvt-tools-v3-workbench"
       className="surface-panel overflow-hidden rounded-2xl border border-[var(--border-strong)]"
     >
@@ -335,18 +454,58 @@ export default function LiveArchWorkbenchHero({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded bg-[var(--accent-amber-soft)] px-2 py-0.5 font-mono-num text-[10px] font-extrabold text-accent-amber">
-              PRO TOOLS v5.0 · 60FPS INTERACTIVE BENCH
+              PRO TOOLS v6.0 · 60FPS INTERACTIVE BENCH
+            </span>
+            <span
+              data-testid="bench-fps-badge"
+              className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono-num text-[10px] font-bold ${
+                loopStatus === 'running'
+                  ? 'border-emerald-600/35 bg-[var(--accent-emerald-soft)] text-accent-emerald'
+                  : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-muted)]'
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  loopStatus === 'running'
+                    ? 'bg-emerald-500'
+                    : loopStatus === 'reduced'
+                      ? 'bg-cyan-500'
+                      : 'bg-amber-500'
+                }`}
+                aria-hidden="true"
+              />
+              {loopStatus === 'running'
+                ? `${liveFps} FPS`
+                : loopStatus === 'reduced'
+                  ? 'STATIC · REDUCED'
+                  : 'PAUSED · 0% GPU'}
             </span>
             <h2 className="font-display text-sm font-bold text-[var(--text-primary)] sm:text-base">
               {mode === 'erd'
-                ? t(lang, 'Kéo-Thả SQL ERD & Tối Ưu Chỉ Mục Join Trực Tiếp', 'Drag-and-Wire SQL ERD & Live Index Optimizer')
-                : t(lang, 'Radar Tấn Công Bảo Mật OWASP API & Tự Động Vá Lỗ Hổng', 'Live OWASP API Attack Probe Radar & Auto-Harden')}
+                ? t(
+                    lang,
+                    'Kéo-Thả SQL ERD & Tối Ưu Chỉ Mục Join Trực Tiếp',
+                    'Drag-and-Wire SQL ERD & Live Index Optimizer',
+                  )
+                : t(
+                    lang,
+                    'Radar Tấn Công Bảo Mật OWASP API & Tự Động Vá Lỗ Hổng',
+                    'Live OWASP API Attack Probe Radar & Auto-Harden',
+                  )}
             </h2>
           </div>
           <p className="mt-0.5 text-xs text-[var(--text-muted)]">
             {mode === 'erd'
-              ? t(lang, 'Kéo trực tiếp các bảng SQL trên canvas, bật/tắt Covering Index để loại bỏ Sequential Scan (<6ms)', 'Drag SQL tables directly on canvas & toggle covering indexes to eliminate Sequential Scans (<6ms)')
-              : t(lang, 'Mô phỏng 5 vector tấn công OWASP API Top 10 (BOLA, JWT alg:none, SQLi, SSRF, DDoS) và vá 100/100 tức thì', 'Simulate 5 live OWASP API Top 10 attack probes (BOLA, JWT, SQLi, SSRF, DDoS) and harden to 100/100')}
+              ? t(
+                  lang,
+                  'Kéo trực tiếp các bảng SQL trên canvas, bật/tắt Covering Index để loại bỏ Sequential Scan (<6ms)',
+                  'Drag SQL tables directly on canvas & toggle covering indexes to eliminate Sequential Scans (<6ms)',
+                )
+              : t(
+                  lang,
+                  'Mô phỏng 5 vector tấn công OWASP API Top 10 (BOLA, JWT alg:none, SQLi, SSRF, DDoS) và vá 100/100 tức thì',
+                  'Simulate 5 live OWASP API Top 10 attack probes (BOLA, JWT, SQLi, SSRF, DDoS) and harden to 100/100',
+                )}
           </p>
         </div>
 
@@ -541,7 +700,9 @@ export default function LiveArchWorkbenchHero({
                 onClick={() => onLaunchTool('api-diff-lab')}
                 className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-bold text-[var(--text-primary)] transition hover:border-amber-500"
               >
-                <span>{t(lang, 'Mở API Diff & OpenAPI 3.1 OWASP Linter', 'Open API Diff & OpenAPI OWASP Linter')}</span>
+                <span>
+                  {t(lang, 'Mở API Diff & OpenAPI 3.1 OWASP Linter', 'Open API Diff & OpenAPI OWASP Linter')}
+                </span>
                 <IconArrowRight className="h-3.5 w-3.5" />
               </button>
             </>

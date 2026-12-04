@@ -30,6 +30,8 @@ html:not(.dark) {
   --accent-rose-soft: rgba(190, 18, 60, 0.10);
   --grid-line: rgba(17, 19, 24, 0.055);
   --panel-shadow: 0 1px 2px rgba(17, 19, 24, 0.045), 0 4px 12px rgba(17, 19, 24, 0.025);
+  --shimmer-sheen: rgba(255, 255, 255, 0.68);
+  --ease-butter: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Obsidian Studio Dark Mode */
@@ -53,6 +55,7 @@ html:not(.dark) {
   --accent-rose-soft: rgba(244, 63, 94, 0.14);
   --grid-line: rgba(255, 255, 255, 0.065);
   --panel-shadow: none;
+  --shimmer-sheen: rgba(255, 255, 255, 0.07);
 }
 
 html,
@@ -61,6 +64,7 @@ body {
   color: var(--text-primary);
   font-family: var(--font-sans);
   overflow-x: clip;
+  overscroll-behavior: contain;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -105,7 +109,7 @@ body {
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-hairline);
   color: var(--text-primary);
-  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+  transition: border-color 140ms var(--ease-butter), box-shadow 140ms var(--ease-butter), background-color 140ms var(--ease-butter);
 }
 
 html:not(.dark) .input-pro {
@@ -140,6 +144,111 @@ html:not(.dark) .input-pro {
 
 .text-accent-rose {
   color: var(--accent-rose);
+}
+
+/* v6.0 60 FPS GPU-composited motion, content-visibility & overscroll isolation */
+.scroll-contain {
+  overscroll-behavior: contain;
+}
+
+.tool-card-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 216px;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.tool-card-cv:hover {
+  transform: translate3d(0, -2px, 0);
+}
+
+@keyframes tvtPanelEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes tvtModalEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes tvtSkeletonSheen {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+.panel-enter {
+  animation: tvtPanelEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.modal-enter {
+  animation: tvtModalEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--bg-elevated);
+}
+
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--shimmer-sheen) 50%,
+    transparent 100%
+  );
+  transform: translate3d(-100%, 0, 0);
+  animation: tvtSkeletonSheen 1.35s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform;
+}
+
+/* Respect OS / User prefers-reduced-motion accessibility preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .panel-enter,
+  .modal-enter {
+    animation: none !important;
+  }
+
+  .skeleton-shimmer::after {
+    animation: none !important;
+    display: none;
+  }
+
+  .tool-card-cv:hover {
+    transform: none !important;
+  }
 }
 
 /* Custom sleek scrollbars */

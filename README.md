@@ -1,6 +1,6 @@
-# TVT Pro Tools Suite v5.0
+# TVT Pro Tools Suite v6.0
 
-Flagship 100% browser-local business & software engineering precision suite by **Truong Van Tinh (TVT Studio)** — expanded to **30 Free Pro Client-Side Engines** (**16 Engineering + 14 Business**), featuring lazy `React.lazy` per-tool code-splitting (`< 70 kB` initial entry JS), strict OWASP Content-Security-Policy, zero UI emojis, zero `innerHTML`/`eval`, full bilingual `VI / EN`, Obsidian Dark / Swiss Daylight Light themes, and zero server uploads.
+Flagship 100% browser-local business & software engineering precision suite by **Truong Van Tinh (TVT Studio)** — **30 Free Pro Client-Side Engines** (**16 Engineering + 14 Business**), featuring **60 FPS Butter-Smooth** battery-aware canvas rendering (`visibilitychange` + `IntersectionObserver` + `prefers-reduced-motion`), **Pinned Favorites & Recent 5 Tools**, upgraded **Fuzzy Category/Tag `Ctrl+K` Command Palette**, lazy `React.lazy` per-tool code-splitting (`< 72 kB` initial entry JS), strict OWASP Content-Security-Policy, zero UI emojis, zero `innerHTML`/`eval`, full bilingual `VI / EN`, Obsidian Dark / Swiss Daylight Light themes, and zero server uploads.
 
 **Live App:** [https://tvt987.github.io/tvt-tools/](https://tvt987.github.io/tvt-tools/)
 

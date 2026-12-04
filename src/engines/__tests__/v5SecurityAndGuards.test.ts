@@ -113,7 +113,7 @@ describe('v5.0 Security (Zero-SAST), Zero-Emoji, Strict OWASP CSP & 30-Tool Inte
     expect(violations).toEqual([]);
   });
 
-  it('enforces ZERO UI emojis across all v5 engines, all 30 tool components, App.tsx, and index.html', () => {
+  it('enforces ZERO UI emojis across all v5/v6 engines, all 30 tool components, App.tsx, and index.html', () => {
     const violations: string[] = [];
     const checkedFiles = [
       join(ROOT_DIR, 'index.html'),
@@ -121,6 +121,7 @@ describe('v5.0 Security (Zero-SAST), Zero-Emoji, Strict OWASP CSP & 30-Tool Inte
       join(SRC_DIR, 'i18n', 'toolsMeta.ts'),
       ...collectFiles(join(SRC_DIR, 'tools'), ['.tsx']),
       ...collectFiles(join(SRC_DIR, 'engines', 'v5'), ['.ts']),
+      ...collectFiles(join(SRC_DIR, 'engines', 'v6'), ['.ts']),
       ...collectFiles(join(SRC_DIR, 'components'), ['.tsx']),
     ];
 
@@ -143,7 +144,7 @@ describe('v5.0 Security (Zero-SAST), Zero-Emoji, Strict OWASP CSP & 30-Tool Inte
     expect(html).toContain("form-action 'self'");
     expect(html).not.toContain('unsafe-eval');
     expect(html).toContain('strict-origin-when-cross-origin');
-    expect(html).toContain('v5.0');
+    expect(html).toContain('v6.0');
     expect(html).toContain('30');
   });
 
@@ -163,8 +164,8 @@ describe('v5.0 Security (Zero-SAST), Zero-Emoji, Strict OWASP CSP & 30-Tool Inte
     }
   });
 
-  it('verifies package.json version is bumped to 5.0.0', () => {
+  it('verifies package.json version is bumped to 6.0.0', () => {
     const pkg = JSON.parse(readFileSync(join(ROOT_DIR, 'package.json'), 'utf8')) as { version: string };
-    expect(pkg.version).toBe('5.0.0');
+    expect(pkg.version).toBe('6.0.0');
   });
 });
