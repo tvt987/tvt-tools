@@ -341,7 +341,7 @@ export function CbamCarbonCalcTool({
             <div className="space-y-4">
               {/* Sector Tabs */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                   {t(lang, 'Nhóm Hàng Chịu CBAM', 'CBAM Covered Sector')}
                 </label>
                 <SegmentedTabs<CbamSectorId>

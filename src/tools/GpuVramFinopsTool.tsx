@@ -358,7 +358,7 @@ export function GpuVramFinopsTool({
 
               {/* Weight Precision */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                   {t(lang, 'Độ Chính Xác Trọng Số (Quantization)', 'Weight Precision')}
                 </label>
                 <SegmentedTabs<QuantPrecisionId>
@@ -374,7 +374,7 @@ export function GpuVramFinopsTool({
               {/* KV-Cache Dtype & GPU Count Override */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                     KV-Cache Dtype
                   </label>
                   <SegmentedTabs<KvCacheDtype>
@@ -388,7 +388,7 @@ export function GpuVramFinopsTool({
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                     {t(lang, 'Số GPU (TP Size)', 'GPU Count (TP)')}
                   </label>
                   <select

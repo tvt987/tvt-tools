@@ -183,30 +183,32 @@ export function PromptGuardLintTool({
         }
       />
 
-      {/* Preset Strip & Mode Switcher */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <SegmentedTabs<GuardTabId>
-          value={activeTab}
-          onChange={handleTabChange}
-          options={[
-            {
-              value: 'prompt',
-              label: t(
-                lang,
-                `Quét Prompt / RAG (${promptResult.findings.length})`,
-                `Prompt & RAG Scanner (${promptResult.findings.length})`,
-              ),
-            },
-            {
-              value: 'mcp',
-              label: t(
-                lang,
-                `MCP SHA-256 Pinning (${mcpResult.diffs.length} tools)`,
-                `MCP SHA-256 Pinning (${mcpResult.diffs.length} tools)`,
-              ),
-            },
-          ]}
-        />
+      {/* Mode Switcher & Preset Strip */}
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <SegmentedTabs<GuardTabId>
+            value={activeTab}
+            onChange={handleTabChange}
+            options={[
+              {
+                value: 'prompt',
+                label: t(
+                  lang,
+                  `Quét Prompt / RAG (${promptResult.findings.length})`,
+                  `Prompt & RAG Scanner (${promptResult.findings.length})`,
+                ),
+              },
+              {
+                value: 'mcp',
+                label: t(
+                  lang,
+                  `MCP SHA-256 Pinning (${mcpResult.diffs.length} tools)`,
+                  `MCP SHA-256 Pinning (${mcpResult.diffs.length} tools)`,
+                ),
+              },
+            ]}
+          />
+        </div>
 
         <div className="flex flex-wrap gap-1.5">
           {PROMPT_GUARD_PRESETS.map((preset) => (
