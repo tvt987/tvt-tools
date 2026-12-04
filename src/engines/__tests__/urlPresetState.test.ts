@@ -11,8 +11,8 @@ import {
 } from '../urlPresetState';
 
 describe('Shareable URL State & Legacy Hash Route Compatibility', () => {
-  it('parses all 12 canonical #/<slug> routes cleanly', () => {
-    expect(TOOLS_META).toHaveLength(12);
+  it('parses all 15 canonical #/<slug> routes cleanly', () => {
+    expect(TOOLS_META).toHaveLength(15);
     for (const tool of TOOLS_META) {
       const parsed = parseHashRoute(`#/${tool.slug}`);
       expect(parsed.slug).toBe(tool.slug);
@@ -20,6 +20,31 @@ describe('Shareable URL State & Legacy Hash Route Compatibility', () => {
       expect(parsed.params).toEqual({});
       expect(parsed.canonicalHash).toBe(`#/${tool.slug}`);
     }
+  });
+
+  it('parses the 3 new v4.0 frontier slugs and query presets cleanly', () => {
+    const p1 = parseHashRoute('#/prompt-guard-lint?tab=mcp&preset=mcp-rugpull-attack');
+    expect(p1.slug).toBe('prompt-guard-lint');
+    expect(p1.params).toEqual({ tab: 'mcp', preset: 'mcp-rugpull-attack' });
+
+    const p2 = parseHashRoute('#/gpu-vram-finops?preset=deepseek-r1-b200-nvfp4');
+    expect(p2.slug).toBe('gpu-vram-finops');
+    expect(p2.params).toEqual({ preset: 'deepseek-r1-b200-nvfp4' });
+
+    const p3 = parseHashRoute('#/tool/cbam-carbon-calc?preset=vn-steel-hrc-2500t');
+    expect(p3.slug).toBe('cbam-carbon-calc');
+    expect(p3.isLegacyAlias).toBe(true);
+    expect(p3.canonicalHash).toBe('#/cbam-carbon-calc?preset=vn-steel-hrc-2500t');
+  });
+
+  it('has exact expected category counts (7 business, 8 engineering)', () => {
+    const biz = TOOLS_META.filter((m) => m.category === 'business');
+    const eng = TOOLS_META.filter((m) => m.category === 'engineering');
+    expect(biz).toHaveLength(7);
+    expect(eng).toHaveLength(8);
+    expect(biz.some((m) => m.slug === 'cbam-carbon-calc')).toBe(true);
+    expect(eng.some((m) => m.slug === 'prompt-guard-lint')).toBe(true);
+    expect(eng.some((m) => m.slug === 'gpu-vram-finops')).toBe(true);
   });
 
   it('accepts legacy #/tool/<slug> aliases cleanly and normalizes canonicalHash', () => {

@@ -281,6 +281,35 @@ export function IconKeyboard(props: IconProps) {
   );
 }
 
+export function IconPromptGuard(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M12 3 4.5 6.2v5.3c0 5 3.2 8.4 7.5 9.8 4.3-1.4 7.5-4.8 7.5-9.8V6.2L12 3z" />
+      <circle cx="11.5" cy="11.5" r="2.6" />
+      <path d="m13.5 13.5 2 2" />
+    </svg>
+  );
+}
+
+export function IconGpuChip(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="6" y="6" width="12" height="12" rx="2" />
+      <rect x="9.5" y="9.5" width="5" height="5" rx="0.75" />
+      <path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5" />
+    </svg>
+  );
+}
+
+export function IconCarbonLeaf(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3.6 9h16.8M3.6 15h16.8M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18" />
+    </svg>
+  );
+}
+
 export function ToolIcon({ slug, className = 'w-4 h-4' }: { slug: ToolSlug; className?: string }) {
   switch (slug) {
     case 'vietqr-pro': return <IconQr className={className} />;
@@ -295,5 +324,8 @@ export function ToolIcon({ slug, className = 'w-4 h-4' }: { slug: ToolSlug; clas
     case 'sql-studio': return <IconDatabase className={className} />;
     case 'design-tokens': return <IconPalette className={className} />;
     case 'api-diff-lab': return <IconApiDiff className={className} />;
+    case 'prompt-guard-lint': return <IconPromptGuard className={className} />;
+    case 'gpu-vram-finops': return <IconGpuChip className={className} />;
+    case 'cbam-carbon-calc': return <IconCarbonLeaf className={className} />;
   }
 }

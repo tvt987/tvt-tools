@@ -335,7 +335,7 @@ export default function LiveArchWorkbenchHero({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded bg-[var(--accent-amber-soft)] px-2 py-0.5 font-mono-num text-[10px] font-extrabold text-accent-amber">
-              PRO TOOLS v3.0 · 60FPS INTERACTIVE BENCH
+              PRO TOOLS v4.0 · 60FPS INTERACTIVE BENCH
             </span>
             <h2 className="font-display text-sm font-bold text-[var(--text-primary)] sm:text-base">
               {mode === 'erd'
@@ -451,7 +451,7 @@ export default function LiveArchWorkbenchHero({
                       className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-left font-mono-num text-[11px] transition hover:border-[var(--border-strong)]"
                     >
                       <span className="truncate text-[var(--text-primary)]">
-                        {edge.fromTable}.{edge.fromCol} ➔ {edge.toTable}
+                        {edge.fromTable}.{edge.fromCol} → {edge.toTable}
                       </span>
                       <span
                         className={`ml-2 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold ${

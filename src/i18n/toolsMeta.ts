@@ -13,7 +13,10 @@ export type ToolSlug =
   | 'regex-lab'
   | 'sql-studio'
   | 'design-tokens'
-  | 'api-diff-lab';
+  | 'api-diff-lab'
+  | 'prompt-guard-lint'
+  | 'gpu-vram-finops'
+  | 'cbam-carbon-calc';
 
 export type ToolCategory = 'business' | 'engineering';
 
@@ -200,6 +203,48 @@ export const TOOLS_META: readonly ToolMeta[] = [
     badges: ['Breaking Diff', 'P99 Waterfall', 'OWASP 3.1'],
     accent: 'cyan',
     keywords: ['api', 'diff', 'json', 'openapi', 'openapi31', 'owasp', 'linter', 'security', 'audit', 'rfc7807', 'idempotency', 'breaking', 'contract', 'sla', 'latency', 'p95', 'p99', 'waterfall', 'apdex', 'stripe', 'fhir'],
+  },
+  {
+    slug: 'prompt-guard-lint',
+    index: '13',
+    category: 'engineering',
+    nameVi: 'Quét OWASP LLM01 & MCP SHA-256 Pinning',
+    nameEn: 'OWASP LLM01 & MCP SHA-256 Scanner',
+    shortVi: 'Quét Prompt-Injection, Unicode/Base64 ẩn, PII & Khóa MCP Rug-Pull',
+    shortEn: 'Indirect Prompt-Injection, Unicode/Base64 Smuggling, PII & MCP SHA-256 Pinning',
+    descVi: 'Quét tài liệu RAG/prompt tìm lệnh tiêm gián tiếp, ký tự zero-width/Unicode Tag, Base64 đệ quy, lộ API Key/PII và băm SHA-256 chuẩn RFC-8785 phát hiện MCP Tool Rug-Pull.',
+    descEn: 'Scans prompts & RAG docs for OWASP LLM01 indirect injection, zero-width & Unicode tag smuggling, recursive Base64 obfuscation, PII/API keys, plus deterministic SHA-256 MCP manifest pinning against supply-chain rug-pulls.',
+    badges: ['OWASP LLM01', 'MCP SHA-256', 'Zero-Width'],
+    accent: 'cyan',
+    keywords: ['prompt', 'injection', 'owasp', 'llm01', 'mcp', 'sha256', 'pinning', 'rugpull', 'unicode', 'zerowidth', 'base64', 'pii', 'security', 'scanner', 'rag', 'ai'],
+  },
+  {
+    slug: 'gpu-vram-finops',
+    index: '14',
+    category: 'engineering',
+    nameVi: 'Tính VRAM GPU LLM & Chi Phí Serving FinOps',
+    nameEn: 'LLM GPU VRAM & Serving Cost FinOps',
+    shortVi: 'RTX 4090→B200 · Qwen-3 / Llama-3.3 / DeepSeek-R1 + vllm serve',
+    shortEn: 'RTX 4090→B200 · Qwen-3 / Llama-3.3 / DeepSeek-R1 + PagedAttention & vLLM CLI',
+    descVi: 'Tính nhanh VRAM trọng số FP16/FP8/INT4/NVFP4, PagedAttention KV-Cache (GQA & DeepSeek MLA), thông lượng tok/s, giá $/1M tokens và sinh lệnh vllm serve cho 5 dòng GPU.',
+    descEn: 'Instant local VRAM & FinOps sizing for RTX 4090 / A100 / H100 / H200 / B200 across Qwen-3 32B, Llama-3.3 70B & DeepSeek-R1 671B MoE (FP16/FP8/INT4/NVFP4, PagedAttention KV-cache & vllm serve CLI).',
+    badges: ['B200 / H200', 'KV-Cache', 'vllm serve'],
+    accent: 'cyan',
+    keywords: ['gpu', 'vram', 'finops', 'llm', 'rtx4090', 'a100', 'h100', 'h200', 'b200', 'qwen3', 'llama3', 'deepseek', 'moe', 'fp8', 'int4', 'nvfp4', 'vllm', 'pagedattention', 'kvcache'],
+  },
+  {
+    slug: 'cbam-carbon-calc',
+    index: '15',
+    category: 'business',
+    nameVi: 'Thuế Carbon EU CBAM 2026 & Xuất Khẩu VN',
+    nameEn: 'EU CBAM 2026 Tariff & VN Export Calc',
+    shortVi: 'Giá EU ETS Q1–Q3/2026, Mã CN, Phạt +10/20/30% & Tín chỉ ETS VN',
+    shortEn: 'Q1–Q3 2026 EU ETS Prices, CN Codes, +10/20/30% Markup & VN ETS Art. 9 Credit',
+    descVi: 'Ước tính nghĩa vụ chứng chỉ CBAM 2026–2034 cho Thép/Nhôm/Xi măng/Phân bón với giá EU ETS €75.36/€75.28/€82.32, so sánh phạt mặc định vs kiểm định thực tế và khấu trừ Điều 9 ETS Việt Nam.',
+    descEn: 'EU CBAM 2026 definitive carbon tariff estimator using real Q1–Q3 2026 EU ETS prices (€75.36/€75.28/€82.32), Steel/Aluminium/Cement/Fertilizer CN codes, +10%/+20%/+30% default penalty comparison & Vietnam ETS Article 9 credit.',
+    badges: ['EU ETS 2026', 'CN Codes', 'VN Art. 9'],
+    accent: 'amber',
+    keywords: ['cbam', 'carbon', 'tariff', 'eu', 'ets', 'vietnam', 'export', 'steel', 'aluminium', 'cement', 'fertilizer', 'cn', 'esg', 'climate', 'article9', 'customs', '2026'],
   },
 ] as const;
 

@@ -72,6 +72,15 @@ const DesignTokensTool = lazy(() =>
 const ApiDiffLabTool = lazy(() =>
   import('./tools/ApiDiffLabTool').then((m) => ({ default: m.ApiDiffLabTool })),
 );
+const PromptGuardLintTool = lazy(() =>
+  import('./tools/PromptGuardLintTool').then((m) => ({ default: m.PromptGuardLintTool })),
+);
+const GpuVramFinopsTool = lazy(() =>
+  import('./tools/GpuVramFinopsTool').then((m) => ({ default: m.GpuVramFinopsTool })),
+);
+const CbamCarbonCalcTool = lazy(() =>
+  import('./tools/CbamCarbonCalcTool').then((m) => ({ default: m.CbamCarbonCalcTool })),
+);
 
 function getInitialTheme(): Theme {
   try {
@@ -337,6 +346,30 @@ export function App() {
             onUpdateRouteParams={updateRouteParams}
           />
         );
+      case 'prompt-guard-lint':
+        return (
+          <PromptGuardLintTool
+            lang={lang}
+            routeParams={routeParams}
+            onUpdateRouteParams={updateRouteParams}
+          />
+        );
+      case 'gpu-vram-finops':
+        return (
+          <GpuVramFinopsTool
+            lang={lang}
+            routeParams={routeParams}
+            onUpdateRouteParams={updateRouteParams}
+          />
+        );
+      case 'cbam-carbon-calc':
+        return (
+          <CbamCarbonCalcTool
+            lang={lang}
+            routeParams={routeParams}
+            onUpdateRouteParams={updateRouteParams}
+          />
+        );
       default: return null;
     }
   };
@@ -361,7 +394,7 @@ export function App() {
               TVT PRO TOOLS
             </div>
             <div className="font-mono-num text-[10px] text-[var(--text-muted)] mt-0.5">
-              12 ENGINES · v3.0
+              15 ENGINES · v4.0
             </div>
           </div>
         </button>
@@ -391,7 +424,7 @@ export function App() {
             }`}
           >
             <IconGrid className="w-4 h-4 shrink-0" />
-            <span>{t(lang, 'Tổng Quan Bộ 12 Công Cụ', 'Suite Overview Hub')}</span>
+            <span>{t(lang, 'Tổng Quan Bộ 15 Công Cụ', 'Suite Overview Hub')}</span>
           </button>
         </div>
 
@@ -399,7 +432,7 @@ export function App() {
         <div>
           <div className="px-2.5 mb-1.5 flex items-center justify-between">
             <span className="font-mono-num text-[10px] font-semibold uppercase tracking-wider text-accent-amber">
-              {t(lang, '01–06 Kinh Doanh', '01–06 Business')}
+              {t(lang, 'Kinh Doanh (7)', 'Business (7)')}
             </span>
           </div>
           <div className="space-y-0.5">
@@ -434,7 +467,7 @@ export function App() {
         <div>
           <div className="px-2.5 mb-1.5 flex items-center justify-between">
             <span className="font-mono-num text-[10px] font-semibold uppercase tracking-wider text-accent-cyan">
-              {t(lang, '07–12 Kỹ Thuật', '07–12 Engineering')}
+              {t(lang, 'Kỹ Thuật (8)', 'Engineering (8)')}
             </span>
           </div>
           <div className="space-y-0.5">
@@ -640,29 +673,29 @@ export function App() {
                 <div className="relative flex flex-col lg:flex-row lg:items-end justify-between gap-5">
                   <div className="max-w-2xl">
                     <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-amber-700/30 dark:border-amber-500/35 bg-[var(--accent-amber-soft)] font-mono-num text-[11px] font-semibold text-accent-amber uppercase tracking-wider mb-3">
-                      <span>TVT STUDIO · PRO TOOLS v3.0</span>
+                      <span>TVT STUDIO · PRO TOOLS v4.0</span>
                     </div>
                     <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-[var(--text-primary)] leading-[1.12]">
                       {t(
                         lang,
-                        '12 Công Cụ Kinh Doanh & Kỹ Thuật Chạy 100% Trên Trình Duyệt',
-                        '12 Local-First Business & Engineering Precision Engines',
+                        '15 Công Cụ Kinh Doanh & Kỹ Thuật Chạy 100% Trên Trình Duyệt',
+                        '15 Free Pro Client-Side Business & Engineering Engines',
                       )}
                     </h1>
                     <p className="text-sm text-[var(--text-secondary)] mt-2.5 leading-relaxed">
                       {t(
                         lang,
-                        'VietQR EMVCo CRC16, Lương Gross-Net Luật 109/2025, Hóa đơn A4 PDF, Nén ảnh WebP, Lịch vay & Startup, Tính Rate B2B FX/Deel, Schema Forge, WebCrypto JWT, Regex ReDoS, SQL ERD, OKLCH WCAG AAA và API Diff, Thác SLA P99 & Kiểm toán OWASP OpenAPI 3.1.',
-                        'VietQR EMVCo CRC16, Vietnam 2026 PIT Law 109/2025, A4 PDF Invoice, Canvas WebP, Mortgage & Runway, Remote B2B FX/Deel Margin, TS/C# 10/Pydantic Codegen, WebCrypto JWT, Regex ReDoS, SQL SVG ERD, OKLCH WCAG AAA & JSON Diff, SLA Waterfall + OpenAPI 3.1 OWASP Security Linter.',
+                        'OWASP LLM01 Prompt-Injection & MCP SHA-256 Pinning, Tính VRAM GPU LLM (RTX 4090→B200) & vLLM FinOps, Thuế Carbon EU CBAM 2026 & ETS VN Điều 9, cùng VietQR EMVCo, Lương Luật 109/2025, Hóa đơn A4 PDF, B2B FX/Deel, Schema Forge, WebCrypto JWT, Regex ReDoS, SQL ERD, OKLCH WCAG AAA & OpenAPI 3.1 OWASP.',
+                        'OWASP LLM01 Prompt-Injection & MCP SHA-256 Pinning, LLM GPU VRAM & Serving Cost FinOps (RTX 4090→B200), EU CBAM 2026 Carbon Tariff & VN ETS Art. 9 Credit, plus VietQR EMVCo, Vietnam 2026 PIT Law 109/2025, A4 Invoice, B2B FX/Deel, Schema Forge, WebCrypto JWT, Regex ReDoS, SQL ERD, OKLCH WCAG AAA & OpenAPI 3.1 OWASP.',
                       )}
                     </p>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 shrink-0">
                     {[
-                      ['12', t(lang, 'Công cụ VIP PRO', 'Precision Engines'), 'text-accent-amber'],
+                      ['15', t(lang, 'Công cụ Pro Free', 'Free Pro Engines'), 'text-accent-amber'],
                       ['0 KB', t(lang, 'Gửi lên Server', 'Uploaded to Cloud'), 'text-accent-emerald'],
-                      ['v3.0', t(lang, '60fps ERD & OWASP', '60fps ERD & OWASP'), 'text-accent-cyan'],
+                      ['v4.0', t(lang, 'LLM01 · GPU · CBAM', 'LLM01 · GPU · CBAM'), 'text-accent-cyan'],
                       ['Ctrl+K', t(lang, 'Phím tắt (? / Esc)', 'Shortcuts (? / Esc)'), 'text-[var(--text-primary)]'],
                     ].map(([val, lbl, cls]) => (
                       <div
@@ -698,9 +731,9 @@ export function App() {
                   value={hubCategory}
                   onChange={setHubCategory}
                   options={[
-                    { value: 'all', label: t(lang, 'Tất cả (12)', 'All (12)') },
-                    { value: 'business', label: t(lang, 'Kinh doanh & Tài chính (6)', 'Business & Finance (6)') },
-                    { value: 'engineering', label: t(lang, 'Kỹ thuật & Lập trình (6)', 'Engineering & Dev (6)') },
+                    { value: 'all', label: t(lang, 'Tất cả (15)', 'All (15)') },
+                    { value: 'business', label: t(lang, 'Kinh doanh & Tài chính (7)', 'Business & Finance (7)') },
+                    { value: 'engineering', label: t(lang, 'Kỹ thuật & Lập trình (8)', 'Engineering & Dev (8)') },
                   ]}
                 />
 
@@ -710,13 +743,13 @@ export function App() {
                     type="text"
                     value={hubSearch}
                     onChange={(e) => setHubSearch(e.target.value)}
-                    placeholder={t(lang, 'Lọc công cụ (vietqr, b2b, owasp, sla)...', 'Filter engines (vietqr, b2b, owasp, sla)...')}
+                    placeholder={t(lang, 'Lọc công cụ (llm01, gpu, cbam, vietqr)...', 'Filter engines (llm01, gpu, cbam, vietqr)...')}
                     className="input-pro w-full rounded-lg pl-9 pr-3 py-2 text-xs"
                   />
                 </div>
               </div>
 
-              {/* 12-Engine Bento Card Grid */}
+              {/* 15-Engine Bento Card Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" data-testid="hub-tool-grid">
                 {filteredHubTools.map((tool) => {
                   const isAmber = tool.accent === 'amber';
