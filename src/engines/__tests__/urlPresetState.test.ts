@@ -11,8 +11,8 @@ import {
 } from '../urlPresetState';
 
 describe('Shareable URL State & Legacy Hash Route Compatibility', () => {
-  it('parses all 15 canonical #/<slug> routes cleanly', () => {
-    expect(TOOLS_META).toHaveLength(15);
+  it('parses all 30 canonical #/<slug> routes cleanly', () => {
+    expect(TOOLS_META).toHaveLength(30);
     for (const tool of TOOLS_META) {
       const parsed = parseHashRoute(`#/${tool.slug}`);
       expect(parsed.slug).toBe(tool.slug);
@@ -22,29 +22,36 @@ describe('Shareable URL State & Legacy Hash Route Compatibility', () => {
     }
   });
 
-  it('parses the 3 new v4.0 frontier slugs and query presets cleanly', () => {
+  it('parses v4.0 and v5.0 slugs and query presets cleanly', () => {
     const p1 = parseHashRoute('#/prompt-guard-lint?tab=mcp&preset=mcp-rugpull-attack');
     expect(p1.slug).toBe('prompt-guard-lint');
     expect(p1.params).toEqual({ tab: 'mcp', preset: 'mcp-rugpull-attack' });
 
-    const p2 = parseHashRoute('#/gpu-vram-finops?preset=deepseek-r1-b200-nvfp4');
-    expect(p2.slug).toBe('gpu-vram-finops');
-    expect(p2.params).toEqual({ preset: 'deepseek-r1-b200-nvfp4' });
+    const p2 = parseHashRoute('#/cidr-subnet-viz?preset=aws-vpc-multi-az');
+    expect(p2.slug).toBe('cidr-subnet-viz');
+    expect(p2.params).toEqual({ preset: 'aws-vpc-multi-az' });
 
-    const p3 = parseHashRoute('#/tool/cbam-carbon-calc?preset=vn-steel-hrc-2500t');
-    expect(p3.slug).toBe('cbam-carbon-calc');
+    const p3 = parseHashRoute('#/tool/vn-bhxh-si-2026?region=1');
+    expect(p3.slug).toBe('vn-bhxh-si-2026');
     expect(p3.isLegacyAlias).toBe(true);
-    expect(p3.canonicalHash).toBe('#/cbam-carbon-calc?preset=vn-steel-hrc-2500t');
+    expect(p3.canonicalHash).toBe('#/vn-bhxh-si-2026?region=1');
+
+    const p4 = parseHashRoute('#/meeting-tz-overlap');
+    expect(p4.slug).toBe('meeting-tz-overlap');
+    expect(p4.canonicalHash).toBe('#/meeting-tz-overlap');
   });
 
-  it('has exact expected category counts (7 business, 8 engineering)', () => {
+  it('has exact expected category and group counts (14 BUSINESS, 16 ENGINEERING)', () => {
     const biz = TOOLS_META.filter((m) => m.category === 'business');
     const eng = TOOLS_META.filter((m) => m.category === 'engineering');
-    expect(biz).toHaveLength(7);
-    expect(eng).toHaveLength(8);
-    expect(biz.some((m) => m.slug === 'cbam-carbon-calc')).toBe(true);
-    expect(eng.some((m) => m.slug === 'prompt-guard-lint')).toBe(true);
-    expect(eng.some((m) => m.slug === 'gpu-vram-finops')).toBe(true);
+    expect(biz).toHaveLength(14);
+    expect(eng).toHaveLength(16);
+    for (const m of biz) expect(m.group).toBe('BUSINESS');
+    for (const m of eng) expect(m.group).toBe('ENGINEERING');
+    expect(biz.some((m) => m.slug === 'vn-bhxh-si-2026')).toBe(true);
+    expect(biz.some((m) => m.slug === 'meeting-tz-overlap')).toBe(true);
+    expect(eng.some((m) => m.slug === 'cidr-subnet-viz')).toBe(true);
+    expect(eng.some((m) => m.slug === 'hash-hmac-workbench')).toBe(true);
   });
 
   it('accepts legacy #/tool/<slug> aliases cleanly and normalizes canonicalHash', () => {

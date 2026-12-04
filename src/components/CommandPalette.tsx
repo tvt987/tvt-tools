@@ -63,7 +63,7 @@ export function CommandPalette({
     const sysItems: CommandItem[] = [
       {
         id: 'sys-overview',
-        label: t(lang, 'Tổng quan Bộ Công Cụ (15 Engines)', 'Suite Overview Hub (15 Engines)'),
+        label: t(lang, 'Tổng quan Bộ Công Cụ (30 Engines)', 'Suite Overview Hub (30 Engines)'),
         hint: '#/',
         group: t(lang, 'Hệ thống', 'Workspace'),
         action: () => {
@@ -158,8 +158,8 @@ export function CommandPalette({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t(
               lang,
-              'Tìm công cụ (VD: llm01, mcp, gpu, cbam, vietqr, jwt)...',
-              'Jump to any tool or action (e.g. llm01, mcp, gpu, cbam, vietqr, jwt)...',
+              'Tìm công cụ (VD: cidr, cron, semver, csp, docker, graphql, bhxh, esop)...',
+              'Jump to any of 30 engines (e.g. cidr, cron, semver, csp, docker, graphql, bhxh)...',
             )}
             className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
@@ -223,7 +223,7 @@ export function CommandPalette({
 
         <div className="flex items-center justify-between px-4 py-2 text-[11px] font-mono-num text-[var(--text-muted)] hairline-t bg-[var(--bg-elevated)]/60">
           <span>↑↓ Navigate · ↵ Open · Esc Close</span>
-          <span>TVT PRO TOOLS v4.0</span>
+          <span>TVT PRO TOOLS v5.0</span>
         </div>
       </div>
     </div>

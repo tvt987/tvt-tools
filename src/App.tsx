@@ -81,6 +81,51 @@ const GpuVramFinopsTool = lazy(() =>
 const CbamCarbonCalcTool = lazy(() =>
   import('./tools/CbamCarbonCalcTool').then((m) => ({ default: m.CbamCarbonCalcTool })),
 );
+const CidrSubnetVizTool = lazy(() =>
+  import('./tools/CidrSubnetVizTool').then((m) => ({ default: m.CidrSubnetVizTool })),
+);
+const CronQuartzSimTool = lazy(() =>
+  import('./tools/CronQuartzSimTool').then((m) => ({ default: m.CronQuartzSimTool })),
+);
+const SemverChangelogLintTool = lazy(() =>
+  import('./tools/SemverChangelogLintTool').then((m) => ({ default: m.SemverChangelogLintTool })),
+);
+const Base64HexCodecTool = lazy(() =>
+  import('./tools/Base64HexCodecTool').then((m) => ({ default: m.Base64HexCodecTool })),
+);
+const CspCorsBuilderTool = lazy(() =>
+  import('./tools/CspCorsBuilderTool').then((m) => ({ default: m.CspCorsBuilderTool })),
+);
+const DockerComposeLintTool = lazy(() =>
+  import('./tools/DockerComposeLintTool').then((m) => ({ default: m.DockerComposeLintTool })),
+);
+const GraphqlSchemaDiffTool = lazy(() =>
+  import('./tools/GraphqlSchemaDiffTool').then((m) => ({ default: m.GraphqlSchemaDiffTool })),
+);
+const HashHmacWorkbenchTool = lazy(() =>
+  import('./tools/HashHmacWorkbenchTool').then((m) => ({ default: m.HashHmacWorkbenchTool })),
+);
+const SaasUnitEconTool = lazy(() =>
+  import('./tools/SaasUnitEconTool').then((m) => ({ default: m.SaasUnitEconTool })),
+);
+const CloudFinopsTcoTool = lazy(() =>
+  import('./tools/CloudFinopsTcoTool').then((m) => ({ default: m.CloudFinopsTcoTool })),
+);
+const SlaUptimeBudgetTool = lazy(() =>
+  import('./tools/SlaUptimeBudgetTool').then((m) => ({ default: m.SlaUptimeBudgetTool })),
+);
+const VnBhxhSi2026Tool = lazy(() =>
+  import('./tools/VnBhxhSi2026Tool').then((m) => ({ default: m.VnBhxhSi2026Tool })),
+);
+const FxRemittanceCalcTool = lazy(() =>
+  import('./tools/FxRemittanceCalcTool').then((m) => ({ default: m.FxRemittanceCalcTool })),
+);
+const EquityEsopModelTool = lazy(() =>
+  import('./tools/EquityEsopModelTool').then((m) => ({ default: m.EquityEsopModelTool })),
+);
+const MeetingTzOverlapTool = lazy(() =>
+  import('./tools/MeetingTzOverlapTool').then((m) => ({ default: m.MeetingTzOverlapTool })),
+);
 
 function getInitialTheme(): Theme {
   try {
@@ -370,6 +415,21 @@ export function App() {
             onUpdateRouteParams={updateRouteParams}
           />
         );
+      case 'cidr-subnet-viz': return <CidrSubnetVizTool lang={lang} />;
+      case 'cron-quartz-sim': return <CronQuartzSimTool lang={lang} />;
+      case 'semver-changelog-lint': return <SemverChangelogLintTool lang={lang} />;
+      case 'base64-hex-codec': return <Base64HexCodecTool lang={lang} />;
+      case 'csp-cors-builder': return <CspCorsBuilderTool lang={lang} />;
+      case 'docker-compose-lint': return <DockerComposeLintTool lang={lang} />;
+      case 'graphql-schema-diff': return <GraphqlSchemaDiffTool lang={lang} />;
+      case 'hash-hmac-workbench': return <HashHmacWorkbenchTool lang={lang} />;
+      case 'saas-unit-econ': return <SaasUnitEconTool lang={lang} />;
+      case 'cloud-finops-tco': return <CloudFinopsTcoTool lang={lang} />;
+      case 'sla-uptime-budget': return <SlaUptimeBudgetTool lang={lang} />;
+      case 'vn-bhxh-si-2026': return <VnBhxhSi2026Tool lang={lang} />;
+      case 'fx-remittance-calc': return <FxRemittanceCalcTool lang={lang} />;
+      case 'equity-esop-model': return <EquityEsopModelTool lang={lang} />;
+      case 'meeting-tz-overlap': return <MeetingTzOverlapTool lang={lang} />;
       default: return null;
     }
   };
@@ -394,7 +454,7 @@ export function App() {
               TVT PRO TOOLS
             </div>
             <div className="font-mono-num text-[10px] text-[var(--text-muted)] mt-0.5">
-              15 ENGINES · v4.0
+              30 ENGINES · v5.0
             </div>
           </div>
         </button>
@@ -424,7 +484,7 @@ export function App() {
             }`}
           >
             <IconGrid className="w-4 h-4 shrink-0" />
-            <span>{t(lang, 'Tổng Quan Bộ 15 Công Cụ', 'Suite Overview Hub')}</span>
+            <span>{t(lang, 'Tổng Quan Bộ 30 Công Cụ', 'Suite Overview Hub (30)')}</span>
           </button>
         </div>
 
@@ -432,7 +492,7 @@ export function App() {
         <div>
           <div className="px-2.5 mb-1.5 flex items-center justify-between">
             <span className="font-mono-num text-[10px] font-semibold uppercase tracking-wider text-accent-amber">
-              {t(lang, 'Kinh Doanh (7)', 'Business (7)')}
+              {t(lang, `Kinh Doanh (${businessTools.length})`, `Business (${businessTools.length})`)}
             </span>
           </div>
           <div className="space-y-0.5">
@@ -467,7 +527,7 @@ export function App() {
         <div>
           <div className="px-2.5 mb-1.5 flex items-center justify-between">
             <span className="font-mono-num text-[10px] font-semibold uppercase tracking-wider text-accent-cyan">
-              {t(lang, 'Kỹ Thuật (8)', 'Engineering (8)')}
+              {t(lang, `Kỹ Thuật (${engineeringTools.length})`, `Engineering (${engineeringTools.length})`)}
             </span>
           </div>
           <div className="space-y-0.5">
@@ -673,29 +733,29 @@ export function App() {
                 <div className="relative flex flex-col lg:flex-row lg:items-end justify-between gap-5">
                   <div className="max-w-2xl">
                     <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-amber-700/30 dark:border-amber-500/35 bg-[var(--accent-amber-soft)] font-mono-num text-[11px] font-semibold text-accent-amber uppercase tracking-wider mb-3">
-                      <span>TVT STUDIO · PRO TOOLS v4.0</span>
+                      <span>TVT STUDIO · PRO TOOLS v5.0</span>
                     </div>
                     <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-[var(--text-primary)] leading-[1.12]">
                       {t(
                         lang,
-                        '15 Công Cụ Kinh Doanh & Kỹ Thuật Chạy 100% Trên Trình Duyệt',
-                        '15 Free Pro Client-Side Business & Engineering Engines',
+                        '30 Công Cụ Kỹ Thuật & Kinh Doanh Chạy 100% Trên Trình Duyệt',
+                        '30 Free Pro Client-Side Engineering & Business Engines',
                       )}
                     </h1>
                     <p className="text-sm text-[var(--text-secondary)] mt-2.5 leading-relaxed">
                       {t(
                         lang,
-                        'OWASP LLM01 Prompt-Injection & MCP SHA-256 Pinning, Tính VRAM GPU LLM (RTX 4090→B200) & vLLM FinOps, Thuế Carbon EU CBAM 2026 & ETS VN Điều 9, cùng VietQR EMVCo, Lương Luật 109/2025, Hóa đơn A4 PDF, B2B FX/Deel, Schema Forge, WebCrypto JWT, Regex ReDoS, SQL ERD, OKLCH WCAG AAA & OpenAPI 3.1 OWASP.',
-                        'OWASP LLM01 Prompt-Injection & MCP SHA-256 Pinning, LLM GPU VRAM & Serving Cost FinOps (RTX 4090→B200), EU CBAM 2026 Carbon Tariff & VN ETS Art. 9 Credit, plus VietQR EMVCo, Vietnam 2026 PIT Law 109/2025, A4 Invoice, B2B FX/Deel, Schema Forge, WebCrypto JWT, Regex ReDoS, SQL ERD, OKLCH WCAG AAA & OpenAPI 3.1 OWASP.',
+                        'Bộ 30 công cụ zero-server (16 Kỹ thuật + 14 Kinh doanh): CIDR VLSM, Cron/K8s, SemVer Changelog, Hex-Dump/Protobuf/CRC32, OWASP CSP/CORS, Docker Linter, GraphQL Diff, WebCrypto SHA/HMAC/UUIDv7, SaaS Unit Econ, AWS/GCP/Azure/Bare-Metal 3-Yr TCO, SRE SLA Burn-Rate, BHXH 2026 23.5%, Wise/Deel FX, ESOP Exit, Global TZ Overlap, OWASP LLM01, GPU VRAM & EU CBAM 2026.',
+                        '30 zero-server engines (16 Engineering + 14 Business): CIDR VLSM, Cron/K8s, SemVer Changelog, Binary Hex-Dump/Protobuf/CRC32, OWASP CSP/CORS Grader, Docker Linter, GraphQL Diff, WebCrypto SHA/HMAC/SRI/UUIDv7, SaaS Unit Econ, 3-Yr Cloud/Bare-Metal TCO, SRE SLA Burn-Rate, VN 2026 Employer BHXH, FX Remittance, ESOP Vesting, Global TZ Overlap, OWASP LLM01, GPU VRAM FinOps & EU CBAM.',
                       )}
                     </p>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 shrink-0">
                     {[
-                      ['15', t(lang, 'Công cụ Pro Free', 'Free Pro Engines'), 'text-accent-amber'],
+                      ['30', t(lang, 'Công cụ Pro Free', 'Free Pro Engines'), 'text-accent-amber'],
                       ['0 KB', t(lang, 'Gửi lên Server', 'Uploaded to Cloud'), 'text-accent-emerald'],
-                      ['v4.0', t(lang, 'LLM01 · GPU · CBAM', 'LLM01 · GPU · CBAM'), 'text-accent-cyan'],
+                      ['v5.0', t(lang, '16 Kỹ thuật · 14 KD', '16 Eng · 14 Business'), 'text-accent-cyan'],
                       ['Ctrl+K', t(lang, 'Phím tắt (? / Esc)', 'Shortcuts (? / Esc)'), 'text-[var(--text-primary)]'],
                     ].map(([val, lbl, cls]) => (
                       <div
@@ -731,9 +791,9 @@ export function App() {
                   value={hubCategory}
                   onChange={setHubCategory}
                   options={[
-                    { value: 'all', label: t(lang, 'Tất cả (15)', 'All (15)') },
-                    { value: 'business', label: t(lang, 'Kinh doanh & Tài chính (7)', 'Business & Finance (7)') },
-                    { value: 'engineering', label: t(lang, 'Kỹ thuật & Lập trình (8)', 'Engineering & Dev (8)') },
+                    { value: 'all', label: t(lang, `Tất cả (${TOOLS_META.length})`, `All (${TOOLS_META.length})`) },
+                    { value: 'business', label: t(lang, `Kinh doanh & Tài chính (${businessTools.length})`, `Business & Finance (${businessTools.length})`) },
+                    { value: 'engineering', label: t(lang, `Kỹ thuật & Lập trình (${engineeringTools.length})`, `Engineering & Dev (${engineeringTools.length})`) },
                   ]}
                 />
 
@@ -743,13 +803,13 @@ export function App() {
                     type="text"
                     value={hubSearch}
                     onChange={(e) => setHubSearch(e.target.value)}
-                    placeholder={t(lang, 'Lọc công cụ (llm01, gpu, cbam, vietqr)...', 'Filter engines (llm01, gpu, cbam, vietqr)...')}
+                    placeholder={t(lang, 'Lọc 30 công cụ (cidr, cron, csp, bhxh, esop)...', 'Filter 30 engines (cidr, cron, csp, bhxh, esop)...')}
                     className="input-pro w-full rounded-lg pl-9 pr-3 py-2 text-xs"
                   />
                 </div>
               </div>
 
-              {/* 15-Engine Bento Card Grid */}
+              {/* 30-Engine Bento Card Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" data-testid="hub-tool-grid">
                 {filteredHubTools.map((tool) => {
                   const isAmber = tool.accent === 'amber';

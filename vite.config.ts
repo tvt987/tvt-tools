@@ -20,7 +20,9 @@ export default defineConfig({
           }
           if (
             (id.includes('/src/engines/') || id.includes('\\src\\engines\\')) &&
-            !id.includes('urlPresetState')
+            !id.includes('urlPresetState') &&
+            !id.includes('/v5/') &&
+            !id.includes('\\v5\\')
           ) {
             return 'engines';
           }

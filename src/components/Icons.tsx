@@ -310,6 +310,141 @@ export function IconCarbonLeaf(props: IconProps) {
   );
 }
 
+export function IconNetwork(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="9" y="3" width="6" height="4.5" rx="1" />
+      <rect x="3" y="16.5" width="5.5" height="4.5" rx="1" />
+      <rect x="15.5" y="16.5" width="5.5" height="4.5" rx="1" />
+      <path d="M12 7.5V12M5.75 16.5V12h12.5v4.5" />
+    </svg>
+  );
+}
+
+export function IconClock(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3.5 2" />
+    </svg>
+  );
+}
+
+export function IconGitTag(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M20 12.5 11.5 21a2 2 0 0 1-2.8 0L3 15.3V4h11.3L20 9.7a2 2 0 0 1 0 2.8z" />
+      <circle cx="8" cy="9" r="1.2" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function IconBinary(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="5" y="4" width="5" height="7" rx="1.5" />
+      <path d="M15 4h2v7M14 11h4M5 13h2v7M4 20h4" />
+      <rect x="13.5" y="13" width="5" height="7" rx="1.5" />
+    </svg>
+  );
+}
+
+export function IconLockShield(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M12 3 4.5 6.2v5.3c0 5 3.2 8.4 7.5 9.8 4.3-1.4 7.5-4.8 7.5-9.8V6.2L12 3z" />
+      <rect x="9" y="11" width="6" height="4.5" rx="1" />
+      <path d="M10.5 11V9.5a1.5 1.5 0 0 1 3 0V11" />
+    </svg>
+  );
+}
+
+export function IconBoxCube(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3z" />
+      <path d="M12 12 4 7.5M12 12l8-4.5M12 12v9" />
+    </svg>
+  );
+}
+
+export function IconGraphNode(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <polygon points="12 3 19.5 7.5 19.5 16.5 12 21 4.5 16.5 4.5 7.5" />
+      <path d="M12 3 4.5 16.5h15L12 3z" />
+    </svg>
+  );
+}
+
+export function IconKeyHash(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="8" cy="12" r="4" />
+      <path d="M12 12h9M17.5 12v3M20.5 12v2.5" />
+    </svg>
+  );
+}
+
+export function IconBarChart(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M4 20h16M7 20v-7M12 20V6M17 20v-11" />
+    </svg>
+  );
+}
+
+export function IconCloudServer(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M7 18h10a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.2 8.5 3.5 3.5 0 0 0 7 18z" />
+    </svg>
+  );
+}
+
+export function IconPulse(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M3 12h4l2.5-6 4 12 2.5-6H21" />
+    </svg>
+  );
+}
+
+export function IconUsersCost(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="9" cy="8" r="3" />
+      <path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 11h5M18.5 8.5v5" />
+    </svg>
+  );
+}
+
+export function IconSwapFx(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M4 8h14m0 0-3.5-3.5M18 8l-3.5 3.5M20 16H6m0 0 3.5-3.5M6 16l3.5 3.5" />
+    </svg>
+  );
+}
+
+export function IconPieEquity(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M21 12A9 9 0 1 1 12 3v9z" />
+      <path d="M14.5 3.5A9 9 0 0 1 20.5 9.5H14.5z" />
+    </svg>
+  );
+}
+
+export function IconGlobeTz(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3a13 13 0 0 1 4 9 13 13 0 0 1-4 9 13 13 0 0 1-4-9 13 13 0 0 1 4-9z" />
+    </svg>
+  );
+}
+
 export function ToolIcon({ slug, className = 'w-4 h-4' }: { slug: ToolSlug; className?: string }) {
   switch (slug) {
     case 'vietqr-pro': return <IconQr className={className} />;
@@ -327,5 +462,20 @@ export function ToolIcon({ slug, className = 'w-4 h-4' }: { slug: ToolSlug; clas
     case 'prompt-guard-lint': return <IconPromptGuard className={className} />;
     case 'gpu-vram-finops': return <IconGpuChip className={className} />;
     case 'cbam-carbon-calc': return <IconCarbonLeaf className={className} />;
+    case 'cidr-subnet-viz': return <IconNetwork className={className} />;
+    case 'cron-quartz-sim': return <IconClock className={className} />;
+    case 'semver-changelog-lint': return <IconGitTag className={className} />;
+    case 'base64-hex-codec': return <IconBinary className={className} />;
+    case 'csp-cors-builder': return <IconLockShield className={className} />;
+    case 'docker-compose-lint': return <IconBoxCube className={className} />;
+    case 'graphql-schema-diff': return <IconGraphNode className={className} />;
+    case 'hash-hmac-workbench': return <IconKeyHash className={className} />;
+    case 'saas-unit-econ': return <IconBarChart className={className} />;
+    case 'cloud-finops-tco': return <IconCloudServer className={className} />;
+    case 'sla-uptime-budget': return <IconPulse className={className} />;
+    case 'vn-bhxh-si-2026': return <IconUsersCost className={className} />;
+    case 'fx-remittance-calc': return <IconSwapFx className={className} />;
+    case 'equity-esop-model': return <IconPieEquity className={className} />;
+    case 'meeting-tz-overlap': return <IconGlobeTz className={className} />;
   }
 }

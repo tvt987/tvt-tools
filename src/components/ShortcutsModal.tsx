@@ -16,13 +16,13 @@ const SHORTCUTS: readonly ShortcutRow[] = [
     labelVi: 'Mở Bảng Lệnh Nhanh (Quick Jump)',
     labelEn: 'Quick Jump Command Palette',
     noteVi: 'Tìm và nhảy tức thì tới bất kỳ công cụ nào (Cmd+K trên macOS)',
-    noteEn: 'Search and jump to any of the 15 engines (Cmd+K on macOS)',
+    noteEn: 'Search and jump to any of the 30 engines (Cmd+K on macOS)',
   },
   {
     keys: ['Esc'],
     labelVi: 'Đóng hộp thoại / Về Trang Tổng Quan',
     labelEn: 'Close Modal / Return to Overview Hub',
-    noteVi: 'Đóng overlay đang mở hoặc quay về Hub 15 công cụ khi không nhập liệu',
+    noteVi: 'Đóng overlay đang mở hoặc quay về Hub 30 công cụ khi không nhập liệu',
     noteEn: 'Dismiss active overlay, or navigate home from any tool workbench',
   },
   {
@@ -142,7 +142,7 @@ export function ShortcutsModal({
 
         <div className="flex items-center justify-between px-4 py-2.5 text-[11px] font-mono-num text-[var(--text-muted)] hairline-t bg-[var(--bg-elevated)]/60">
           <span>{t(lang, 'Nhấn ? hoặc Esc để đóng', 'Press ? or Esc to close')}</span>
-          <span>TVT PRO TOOLS v4.0</span>
+          <span>TVT PRO TOOLS v5.0</span>
         </div>
       </div>
     </div>
