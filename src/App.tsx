@@ -78,6 +78,12 @@ const VnBhxhSi2026Tool = lazy(() => import('./tools/VnBhxhSi2026Tool').then((m) 
 const FxRemittanceCalcTool = lazy(() => import('./tools/FxRemittanceCalcTool').then((m) => ({ default: m.FxRemittanceCalcTool })));
 const EquityEsopModelTool = lazy(() => import('./tools/EquityEsopModelTool').then((m) => ({ default: m.EquityEsopModelTool })));
 const MeetingTzOverlapTool = lazy(() => import('./tools/MeetingTzOverlapTool').then((m) => ({ default: m.MeetingTzOverlapTool })));
+const OpenApiMockStudioTool = lazy(() => import('./tools/OpenApiMockStudioTool').then((m) => ({ default: m.OpenApiMockStudioTool })));
+const K8sHpaCostSimTool = lazy(() => import('./tools/K8sHpaCostSimTool').then((m) => ({ default: m.K8sHpaCostSimTool })));
+const MermaidArchStudioTool = lazy(() => import('./tools/MermaidArchStudioTool').then((m) => ({ default: m.MermaidArchStudioTool })));
+const JwtOauthPkceLabTool = lazy(() => import('./tools/JwtOauthPkceLabTool').then((m) => ({ default: m.JwtOauthPkceLabTool })));
+const B2bContractRoiTool = lazy(() => import('./tools/B2bContractRoiTool').then((m) => ({ default: m.B2bContractRoiTool })));
+const AiAgentTokenRoiTool = lazy(() => import('./tools/AiAgentTokenRoiTool').then((m) => ({ default: m.AiAgentTokenRoiTool })));
 
 const CLS_UTIL_BTN =
   'rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] transition-colors cursor-pointer';
@@ -339,6 +345,12 @@ export function App() {
       case 'fx-remittance-calc': return <FxRemittanceCalcTool lang={lang} />;
       case 'equity-esop-model': return <EquityEsopModelTool lang={lang} />;
       case 'meeting-tz-overlap': return <MeetingTzOverlapTool lang={lang} />;
+      case 'openapi-mock-studio': return <OpenApiMockStudioTool lang={lang} />;
+      case 'k8s-hpa-cost-sim': return <K8sHpaCostSimTool lang={lang} />;
+      case 'mermaid-arch-studio': return <MermaidArchStudioTool lang={lang} />;
+      case 'jwt-oauth-pkce-lab': return <JwtOauthPkceLabTool lang={lang} />;
+      case 'b2b-contract-roi': return <B2bContractRoiTool lang={lang} />;
+      case 'ai-agent-token-roi': return <AiAgentTokenRoiTool lang={lang} />;
       default: return null;
     }
   };
@@ -421,7 +433,7 @@ export function App() {
             <div className="font-display text-sm font-bold tracking-tight text-[var(--text-primary)] leading-none">
               TVT PRO TOOLS
             </div>
-            <div className="font-mono-num text-[10px] text-[var(--text-muted)] mt-0.5">30 ENGINES · v6.0</div>
+            <div className="font-mono-num text-[10px] text-[var(--text-muted)] mt-0.5">36 ENGINES · v7.0</div>
           </div>
         </button>
         {isMobile && (
@@ -448,7 +460,7 @@ export function App() {
             }`}
           >
             <IconGrid className="w-4 h-4 shrink-0" />
-            <span>{t(lang, 'Tổng Quan Bộ 30 Công Cụ', 'Suite Overview Hub (30)')}</span>
+            <span>{t(lang, 'Tổng Quan Bộ 36 Công Cụ', 'Suite Overview Hub (36)')}</span>
           </button>
         </div>
 
@@ -654,25 +666,25 @@ export function App() {
                 <div className="relative flex flex-col lg:flex-row lg:items-end justify-between gap-5">
                   <div className="max-w-2xl">
                     <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-amber-700/30 dark:border-amber-500/35 bg-[var(--accent-amber-soft)] font-mono-num text-[11px] font-semibold text-accent-amber uppercase tracking-wider mb-3">
-                      <span>TVT STUDIO · PRO TOOLS v6.0</span>
+                      <span>TVT STUDIO · PRO TOOLS v7.0</span>
                     </div>
                     <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-[var(--text-primary)] leading-[1.12]">
-                      {t(lang, '30 Công Cụ Kỹ Thuật & Kinh Doanh Chạy 100% Trên Trình Duyệt', '30 Free Pro Client-Side Engineering & Business Engines')}
+                      {t(lang, '36 Công Cụ Kỹ Thuật & Kinh Doanh Chạy 100% Trên Trình Duyệt', '36 Free Pro Client-Side Engineering & Business Engines')}
                     </h1>
                     <p className="text-sm text-[var(--text-secondary)] mt-2.5 leading-relaxed">
                       {t(
                         lang,
-                        'Bộ 30 công cụ zero-server (16 Kỹ thuật + 14 Kinh doanh): CIDR VLSM, Cron/K8s, SemVer Changelog, Hex-Dump/Protobuf/CRC32, OWASP CSP/CORS, Docker Linter, GraphQL Diff, WebCrypto SHA/HMAC/UUIDv7, SaaS Unit Econ, AWS/GCP/Azure/Bare-Metal 3-Yr TCO, SRE SLA Burn-Rate, BHXH 2026 23.5%, Wise/Deel FX, ESOP Exit, Global TZ Overlap, OWASP LLM01, GPU VRAM & EU CBAM 2026.',
-                        '30 zero-server engines (16 Engineering + 14 Business): CIDR VLSM, Cron/K8s, SemVer Changelog, Binary Hex-Dump/Protobuf/CRC32, OWASP CSP/CORS Grader, Docker Linter, GraphQL Diff, WebCrypto SHA/HMAC/SRI/UUIDv7, SaaS Unit Econ, 3-Yr Cloud/Bare-Metal TCO, SRE SLA Burn-Rate, VN 2026 Employer BHXH, FX Remittance, ESOP Vesting, Global TZ Overlap, OWASP LLM01, GPU VRAM FinOps & EU CBAM.',
+                        'Bộ 36 công cụ zero-server (20 Kỹ thuật + 16 Kinh doanh): OpenAPI 3.1 Mock Studio & Codegen, K8s HPA/VPA & OOMKill Sim, Sơ Đồ Kiến Trúc SVG Zero-CDN, OAuth 2.1/OIDC PKCE & JWKS, Lợi Nhuận SOW/Retainer B2B, Kinh Tế Token AI Agent & vLLM, cùng CIDR, Cron, CSP, Docker, GraphQL, BHXH 2026 & EU CBAM.',
+                        '36 zero-server engines (20 Engineering + 16 Business): OpenAPI 3.1 Mock Studio & Codegen, K8s HPA/VPA & OOMKill Cost Sim, Zero-CDN Architecture Diagrammer, OAuth 2.1/OIDC PKCE & JWKS Lab, B2B SOW/Retainer ROI, AI Agent Token & vLLM Break-Even Modeler, plus CIDR, Cron, CSP, Docker, GraphQL, VN BHXH 2026 & EU CBAM.',
                       )}
                     </p>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 shrink-0">
                     {[
-                      ['30', t(lang, 'Công cụ Pro Free', 'Free Pro Engines'), 'text-accent-amber'],
+                      ['36', t(lang, 'Công cụ Pro Free', 'Free Pro Engines'), 'text-accent-amber'],
                       ['0 KB', t(lang, 'Gửi lên Server', 'Uploaded to Cloud'), 'text-accent-emerald'],
-                      ['v6.0', t(lang, '16 Kỹ thuật · 14 KD', '16 Eng · 14 Business'), 'text-accent-cyan'],
+                      ['v7.0', t(lang, '20 Kỹ thuật · 16 KD', '20 Eng · 16 Business'), 'text-accent-cyan'],
                       ['Ctrl+K', t(lang, 'Phím tắt (? / Esc)', 'Shortcuts (? / Esc)'), 'text-[var(--text-primary)]'],
                     ].map(([val, lbl, cls]) => (
                       <div key={lbl} className="rounded-lg bg-[var(--bg-surface)]/95 border border-[var(--border-hairline)] px-3 py-2 min-w-[118px]">
@@ -723,7 +735,7 @@ export function App() {
                     type="text"
                     value={hubSearch}
                     onChange={(e) => setHubSearch(e.target.value)}
-                    placeholder={t(lang, 'Lọc 30 công cụ (cidr, cron, csp, bhxh, esop)...', 'Filter 30 engines (cidr, cron, csp, bhxh, esop)...')}
+                    placeholder={t(lang, 'Lọc 36 công cụ (openapi, k8s, mermaid, pkce, sow, vllm)...', 'Filter 36 engines (openapi, k8s, mermaid, pkce, sow, vllm)...')}
                     className="input-pro w-full rounded-lg pl-9 pr-3 py-2 text-xs"
                   />
                 </div>

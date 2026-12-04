@@ -26,19 +26,19 @@ const ALL_SOURCE_FILES = collectFiles(SRC_DIR, ['.ts', '.tsx', '.css']);
 // Extended pictographic / emoji ranges forbidden across UI and engine output
 const EMOJI_RE = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/u;
 
-describe('v5.0 Security (Zero-SAST), Zero-Emoji, Strict OWASP CSP & 30-Tool Integrity Guards', () => {
-  it('registers exactly 30 Free Pro Tools: 16 ENGINEERING + 14 BUSINESS with unique slugs and 01..30 indices', () => {
-    expect(TOOLS_META).toHaveLength(30);
+describe('v7.0 Security (Zero-SAST), Zero-Emoji/Dingbat, Strict OWASP CSP & 36-Tool Integrity Guards', () => {
+  it('registers exactly 36 Free Pro Tools: 20 ENGINEERING + 16 BUSINESS with unique slugs and 01..36 indices', () => {
+    expect(TOOLS_META).toHaveLength(36);
     const slugs = new Set(TOOLS_META.map((m) => m.slug));
-    expect(slugs.size).toBe(30);
+    expect(slugs.size).toBe(36);
 
     const eng = TOOLS_META.filter((m) => m.category === 'engineering');
     const biz = TOOLS_META.filter((m) => m.category === 'business');
-    expect(eng).toHaveLength(16);
-    expect(biz).toHaveLength(14);
+    expect(eng).toHaveLength(20);
+    expect(biz).toHaveLength(16);
 
     const indices = TOOLS_META.map((m) => m.index);
-    for (let i = 1; i <= 30; i++) {
+    for (let i = 1; i <= 36; i++) {
       expect(indices).toContain(String(i).padStart(2, '0'));
     }
   });
@@ -113,7 +113,7 @@ describe('v5.0 Security (Zero-SAST), Zero-Emoji, Strict OWASP CSP & 30-Tool Inte
     expect(violations).toEqual([]);
   });
 
-  it('enforces ZERO UI emojis across all v5/v6 engines, all 30 tool components, App.tsx, and index.html', () => {
+  it('enforces ZERO UI emojis and dingbats across all v5/v6/v7 engines, all 36 tool components, App.tsx, and index.html', () => {
     const violations: string[] = [];
     const checkedFiles = [
       join(ROOT_DIR, 'index.html'),
@@ -122,6 +122,7 @@ describe('v5.0 Security (Zero-SAST), Zero-Emoji, Strict OWASP CSP & 30-Tool Inte
       ...collectFiles(join(SRC_DIR, 'tools'), ['.tsx']),
       ...collectFiles(join(SRC_DIR, 'engines', 'v5'), ['.ts']),
       ...collectFiles(join(SRC_DIR, 'engines', 'v6'), ['.ts']),
+      ...collectFiles(join(SRC_DIR, 'engines', 'v7'), ['.ts']),
       ...collectFiles(join(SRC_DIR, 'components'), ['.tsx']),
     ];
 
@@ -144,28 +145,28 @@ describe('v5.0 Security (Zero-SAST), Zero-Emoji, Strict OWASP CSP & 30-Tool Inte
     expect(html).toContain("form-action 'self'");
     expect(html).not.toContain('unsafe-eval');
     expect(html).toContain('strict-origin-when-cross-origin');
-    expect(html).toContain('v6.0');
-    expect(html).toContain('30');
+    expect(html).toContain('v7.0');
+    expect(html).toContain('36');
   });
 
-  it('lazy-loads all 30 tool views via React.lazy in App.tsx for lean initial entry JS', () => {
+  it('lazy-loads all 36 tool views via React.lazy in App.tsx for lean initial entry JS', () => {
     const appSrc = readFileSync(join(SRC_DIR, 'App.tsx'), 'utf8');
     const lazyImports = appSrc.match(/lazy\(\(\)\s*=>\s*[\r\n\s]*import\('\.\/tools\//g) ?? [];
-    expect(lazyImports.length).toBe(30);
+    expect(lazyImports.length).toBe(36);
     for (const tool of TOOLS_META) {
       expect(appSrc).toContain(`case '${tool.slug}':`);
     }
   });
 
-  it('wires all 30 tool slugs into Icons.tsx ToolIcon switch', () => {
+  it('wires all 36 tool slugs into Icons.tsx ToolIcon switch', () => {
     const iconsSrc = readFileSync(join(SRC_DIR, 'components', 'Icons.tsx'), 'utf8');
     for (const tool of TOOLS_META) {
       expect(iconsSrc).toContain(`case '${tool.slug}':`);
     }
   });
 
-  it('verifies package.json version is bumped to 6.0.0', () => {
+  it('verifies package.json version is bumped to 7.0.0', () => {
     const pkg = JSON.parse(readFileSync(join(ROOT_DIR, 'package.json'), 'utf8')) as { version: string };
-    expect(pkg.version).toBe('6.0.0');
+    expect(pkg.version).toBe('7.0.0');
   });
 });

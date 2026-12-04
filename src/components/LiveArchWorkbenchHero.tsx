@@ -454,7 +454,7 @@ export default function LiveArchWorkbenchHero({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded bg-[var(--accent-amber-soft)] px-2 py-0.5 font-mono-num text-[10px] font-extrabold text-accent-amber">
-              PRO TOOLS v6.0 · 60FPS INTERACTIVE BENCH
+              PRO TOOLS v7.0 · 60FPS INTERACTIVE BENCH
             </span>
             <span
               data-testid="bench-fps-badge"

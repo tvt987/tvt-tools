@@ -256,6 +256,13 @@ export const IconStar = ({ filled = false, ...p }: IconProps & { filled?: boolea
   </Svg>
 );
 
+export const IconApiMock = mkPath('M4 6h16M4 12h10M4 18h7M17 11l3 3-3 3M14 14h6');
+export const IconK8sPod = mkPath('M12 3 4 7.5v9L12 21l8-4.5v-9L12 3zm0 4.5 4.5 2.5v4L12 16.5 7.5 14v-4L12 7.5z');
+export const IconArchFlow = mkPath('M3 5h6v5H3zm12 0h6v5h-6zM9 14h6v5H9zM9 7.5h6M18 10v2.5a2 2 0 0 1-2 2h-1M6 10v2.5a2 2 0 0 0 2 2h1');
+export const IconOauthKey = mkPath('M12 3 4.5 6.2v5.3c0 5 3.2 8.4 7.5 9.8 4.3-1.4 7.5-4.8 7.5-9.8V6.2L12 3zm0 6.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 4v3');
+export const IconContractSow = mkPath('M6 3h9l4 4v14H6V3zm9 0v4h4M9 11h6M9 15h6M9 18.5h4');
+export const IconAiToken = mkPath('M12 3v3M12 18v3M3 12h3M18 12h3M6.5 6.5l2 2M15.5 15.5l2 2M17.5 6.5l-2 2M8.5 15.5l-2 2M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z');
+
 export function ToolIcon({ slug, className = 'w-4 h-4' }: { slug: ToolSlug; className?: string }) {
   switch (slug) {
     case 'vietqr-pro': return <IconQr className={className} />;
@@ -288,5 +295,11 @@ export function ToolIcon({ slug, className = 'w-4 h-4' }: { slug: ToolSlug; clas
     case 'fx-remittance-calc': return <IconSwapFx className={className} />;
     case 'equity-esop-model': return <IconPieEquity className={className} />;
     case 'meeting-tz-overlap': return <IconGlobeTz className={className} />;
+    case 'openapi-mock-studio': return <IconApiMock className={className} />;
+    case 'k8s-hpa-cost-sim': return <IconK8sPod className={className} />;
+    case 'mermaid-arch-studio': return <IconArchFlow className={className} />;
+    case 'jwt-oauth-pkce-lab': return <IconOauthKey className={className} />;
+    case 'b2b-contract-roi': return <IconContractSow className={className} />;
+    case 'ai-agent-token-roi': return <IconAiToken className={className} />;
   }
 }

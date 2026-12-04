@@ -11,8 +11,8 @@ import {
 } from '../urlPresetState';
 
 describe('Shareable URL State & Legacy Hash Route Compatibility', () => {
-  it('parses all 30 canonical #/<slug> routes cleanly', () => {
-    expect(TOOLS_META).toHaveLength(30);
+  it('parses all 36 canonical #/<slug> routes cleanly', () => {
+    expect(TOOLS_META).toHaveLength(36);
     for (const tool of TOOLS_META) {
       const parsed = parseHashRoute(`#/${tool.slug}`);
       expect(parsed.slug).toBe(tool.slug);
@@ -41,17 +41,21 @@ describe('Shareable URL State & Legacy Hash Route Compatibility', () => {
     expect(p4.canonicalHash).toBe('#/meeting-tz-overlap');
   });
 
-  it('has exact expected category and group counts (14 BUSINESS, 16 ENGINEERING)', () => {
+  it('has exact expected category and group counts (16 BUSINESS, 20 ENGINEERING)', () => {
     const biz = TOOLS_META.filter((m) => m.category === 'business');
     const eng = TOOLS_META.filter((m) => m.category === 'engineering');
-    expect(biz).toHaveLength(14);
-    expect(eng).toHaveLength(16);
+    expect(biz).toHaveLength(16);
+    expect(eng).toHaveLength(20);
     for (const m of biz) expect(m.group).toBe('BUSINESS');
     for (const m of eng) expect(m.group).toBe('ENGINEERING');
     expect(biz.some((m) => m.slug === 'vn-bhxh-si-2026')).toBe(true);
     expect(biz.some((m) => m.slug === 'meeting-tz-overlap')).toBe(true);
+    expect(biz.some((m) => m.slug === 'b2b-contract-roi')).toBe(true);
+    expect(biz.some((m) => m.slug === 'ai-agent-token-roi')).toBe(true);
     expect(eng.some((m) => m.slug === 'cidr-subnet-viz')).toBe(true);
     expect(eng.some((m) => m.slug === 'hash-hmac-workbench')).toBe(true);
+    expect(eng.some((m) => m.slug === 'openapi-mock-studio')).toBe(true);
+    expect(eng.some((m) => m.slug === 'jwt-oauth-pkce-lab')).toBe(true);
   });
 
   it('accepts legacy #/tool/<slug> aliases cleanly and normalizes canonicalHash', () => {

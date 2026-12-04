@@ -27,6 +27,7 @@ export const PALETTE_QUICK_TAGS = [
   '2026',
   'SQL',
   'K8s',
+  'AI',
   'FinOps',
   'Crypto',
   'FX',

@@ -90,12 +90,12 @@ export function CommandPalette({
     const sysEntries: ExecutablePaletteEntry[] = [
       {
         id: 'sys-overview',
-        label: t(lang, 'Tổng quan Bộ Công Cụ (30 Engines)', 'Suite Overview Hub (30 Engines)'),
+        label: t(lang, 'Tổng quan Bộ Công Cụ (36 Engines)', 'Suite Overview Hub (36 Engines)'),
         hint: '#/',
         group: t(lang, 'Hệ thống', 'Workspace'),
         badges: ['HUB'],
         keywords: ['overview', 'hub', 'home', 'dashboard', 'tong quan'],
-        searchFields: ['overview', 'hub', 'home', 'dashboard', 'tong quan', '30 engines'],
+        searchFields: ['overview', 'hub', 'home', 'dashboard', 'tong quan', '36 engines'],
         action: () => {
           onGoHome();
           onClose();
@@ -225,8 +225,8 @@ export function CommandPalette({
             data-testid="command-palette-input"
             placeholder={t(
               lang,
-              'Tìm mờ 30 công cụ (VD: cidr, @eng, @biz, #owasp, bhxh, esop)...',
-              'Fuzzy search 30 engines (e.g. cidr, @eng, @biz, #owasp, bhxh, esop)...',
+              'Tìm mờ 36 công cụ (VD: openapi, k8s, mermaid, pkce, @eng, @biz, #owasp)...',
+              'Fuzzy search 36 engines (e.g. openapi, k8s, mermaid, pkce, @eng, @biz, #owasp)...',
             )}
             className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
@@ -409,7 +409,7 @@ export function CommandPalette({
         {/* Keyboard Hints Footer */}
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-[11px] font-mono-num text-[var(--text-muted)] hairline-t bg-[var(--bg-elevated)]/60">
           <span>↑↓ Navigate · Tab Filter · ↵ Open · Esc Close</span>
-          <span>TVT PRO TOOLS v6.0</span>
+          <span>TVT PRO TOOLS v7.0</span>
         </div>
       </div>
     </div>

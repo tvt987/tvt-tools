@@ -1,6 +1,6 @@
-# TVT Pro Tools Suite v6.0
+# TVT Pro Tools Suite v7.0
 
-Flagship 100% browser-local business & software engineering precision suite by **Truong Van Tinh (TVT Studio)** — **30 Free Pro Client-Side Engines** (**16 Engineering + 14 Business**), featuring **60 FPS Butter-Smooth** battery-aware canvas rendering (`visibilitychange` + `IntersectionObserver` + `prefers-reduced-motion`), **Pinned Favorites & Recent 5 Tools**, upgraded **Fuzzy Category/Tag `Ctrl+K` Command Palette**, lazy `React.lazy` per-tool code-splitting (`< 72 kB` initial entry JS), strict OWASP Content-Security-Policy, zero UI emojis, zero `innerHTML`/`eval`, full bilingual `VI / EN`, Obsidian Dark / Swiss Daylight Light themes, and zero server uploads.
+Flagship 100% browser-local business & software engineering precision suite by **Truong Van Tinh (TVT Studio)** — **36 Free Pro Client-Side Engines** (**20 Engineering + 16 Business**), featuring **60 FPS Butter-Smooth** battery-aware canvas rendering (`visibilitychange` + `IntersectionObserver` + `prefers-reduced-motion`), **Pinned Favorites & Recent 5 Tools**, upgraded **Fuzzy Category/Tag `Ctrl+K` Command Palette**, lazy `React.lazy` per-tool code-splitting (`< 76 kB` initial entry JS), strict OWASP Content-Security-Policy, zero UI emojis, zero `innerHTML`/`eval`, full bilingual `VI / EN`, Obsidian Dark / Swiss Daylight Light themes, and zero server uploads.
 
 **Live App:** [https://tvt987.github.io/tvt-tools/](https://tvt987.github.io/tvt-tools/)
 
@@ -8,7 +8,7 @@ Flagship 100% browser-local business & software engineering precision suite by *
 
 ```text
 +-------------------------------------------------------------------+
-|  Hub Shell, Shareable Hash Router & Shortcuts (index.js < 70 kB)  |
+|  Hub Shell, Shareable Hash Router & Shortcuts (index.js < 76 kB)  |
 |  - Canonical #/<slug>?preset=&tab= + Legacy #/tool/<slug> aliases |
 |  - Swiss Daylight Light (#F8F7F4) / Obsidian Dark (#090B10)       |
 |  - Full Bilingual VI / EN & Strict OWASP CSP + Referrer-Policy    |
@@ -17,20 +17,20 @@ Flagship 100% browser-local business & software engineering precision suite by *
       +---------------+------------------+--------------------+
       v                                  v                    v
 +-------------------+          +-------------------+  +---------------+
-| 30 Lazy Tool UIs  |          | CommandPalette &  |  | QrCodeSvg.js  |
+| 36 Lazy Tool UIs  |          | CommandPalette &  |  | QrCodeSvg.js  |
 | + 60fps Workbench |          | ShortcutsModal    |  | + qrcode.js   |
 +---------+---------+          +-------------------+  +---------------+
           |
           v
 +-------------------------------------------------------------------+
 |  Pure Deterministic Engine Layer (0 DOM deps · Per-Tool Chunks)   |
-|  320+ Vitest Unit & Security Guard Tests · 100% Local Execution   |
+|  400+ Vitest Unit & Security Guard Tests · 100% Local Execution   |
 +-------------------------------------------------------------------+
 ```
 
-## 30 Free Pro Precision Engines
+## 36 Free Pro Precision Engines
 
-### Engineering & Dev (16 Engines)
+### Engineering & Dev (20 Engines)
 7. **Schema Forge & JSONPath (`#/schema-forge`)** — Recursive JSON type inference generating TypeScript interfaces, C# .NET 10 sealed records, Python Pydantic v2 models, Zod schemas, plus live JSONPath evaluator.
 8. **JWT HS256 & Web Crypto Lab (`#/crypto-lab`)** — Real `SubtleCrypto` HS256 JWT signer/verifier, SHA-256/512, HMAC-SHA256, RFC 9562 sortable UUID v7/v4, Base64URL codec, and password entropy analyzer.
 9. **Visual Regex & ReDoS Guard (`#/regex-lab`)** — Safe JSX match highlighting, capture group table, live replace preview, static ReDoS catastrophic-backtracking detector, and 12 VN/Dev presets.
@@ -47,8 +47,12 @@ Flagship 100% browser-local business & software engineering precision suite by *
 21. **Dockerfile & Docker Compose Security/Size Linter (`#/docker-compose-lint`)** — Static CIS Docker Benchmark & Hadolint linter catching root users, hardcoded secrets, `curl|sh`, missing multi-stage builds, `privileged: true`, `docker.sock` mounts, and open DB ports.
 22. **GraphQL SDL Breaking-Change Diff & Query Depth/Complexity Guard (`#/graphql-schema-diff`)** — Classifies Breaking/Dangerous/Safe SDL schema mutations and guards operations against recursive nesting depth, alias batching, and list fan-out DoS.
 23. **WebCrypto Hash, HMAC, SRI Integrity & UUIDv7 Workbench (`#/hash-hmac-workbench`)** — Hardware-accelerated `crypto.subtle` SHA-256/384/512 digests, constant-time HMAC webhook signing/verification, W3C SRI `<script integrity>` tags, and monotonic RFC 9562 UUIDv7 batching + timestamp decoder.
+31. **OpenAPI 3.0/3.1 Mock Studio & Instant Client Codegen (`#/openapi-mock-studio`)** — Zero-dependency YAML/JSON OpenAPI 3.0/3.1 parser, interactive endpoint explorer, schema validator, seeded deterministic mock JSON generator, and instant `curl`, `fetch`, C# `HttpClient`, and Python `httpx` snippets.
+32. **Kubernetes HPA / VPA Right-Sizing & OOMKill Simulator (`#/k8s-hpa-cost-sim`)** — 60-minute RPS burst simulator with pod cold-start lag, CPU throttling, memory leak OOMKill cascades, VPA right-sizing recommendations, AWS EKS / GKE node bin-packing cost, and `autoscaling/v2` YAML export.
+33. **Zero-Server Interactive Architecture Diagrammer (`#/mermaid-arch-studio`)** — Pure local DSL parser (0 external CDN) turning Flowchart, Sequence, C4 Container, and ERD specs into crisp Dark/Light interactive SVG diagrams with 1-click `.svg` download.
+34. **OAuth 2.1 / OIDC PKCE & JWKS Security Lab (`#/jwt-oauth-pkce-lab`)** — Real WebCrypto SHA-256 `S256` PKCE `code_verifier -> code_challenge` generator/verifier, interactive Authorization Code + PKCE attack-defense simulator, and OIDC Discovery / RFC 7638 JWKS thumbprint auditor.
 
-### Business & Finance (14 Engines)
+### Business & Finance (16 Engines)
 1. **VietQR EMVCo Pro & Standee (`#/vietqr-pro`)** — Pure EMVCo TLV + CRC16-CCITT-FALSE payload builder, nested TLV tag inspector, live preview, printable A4 standee, and Batch CSV generator.
 2. **Vietnam Gross ↔ Net & PIT 2026 (`#/gross-net-vn`)** — Dual-law calculator comparing Vietnam 2026 Law 109/2025/QH15 (5 brackets, 15.5M/6.2M deductions) vs Legacy 2025, binary-search Net→Gross solver, Contractor comparator, A4 payslip, and BOM CSV export.
 3. **Commercial Invoice & Quote A4 (`#/invoice-a4`)** — Interactive A4 PDF invoice/quote builder with VAT 0/8/10%, discounts, VND/USD FX conversion, live embedded VietQR settlement block, and Markdown export.
@@ -63,10 +67,12 @@ Flagship 100% browser-local business & software engineering precision suite by *
 28. **Global Remote USD/EUR → VND FX Remittance Comparator (`#/fx-remittance-calc`)** — Ranked landed VND payout across Wise, Deel, SWIFT Bank Wire, and Payoneer, exposing FX spreads, correspondent fees, and annual fee drag.
 29. **Startup ESOP 48-Month Vesting, Dilution & Exit Tax Model (`#/equity-esop-model`)** — 48-month / 12-month cliff vesting SVG curve, Series A/B/C dilution waterfall, strike exercise cost, and `1x–10x` post-tax exit cash estimator across VN and US tax regimes.
 30. **Global Remote Team Timezone Overlap Planner (`#/meeting-tz-overlap`)** — DST-aware 24-hour overlap matrix across `VN / US-EST / US-PST / EU-CET / SGP / TYO`, golden core-hour scoring (0–100), custom working hours, and 1-click calendar invite export.
+35. **Enterprise B2B SOW & Retainer Profitability Calculator (`#/b2b-contract-roi`)** — Side-by-side Hourly T&M vs Fixed-Bid SOW vs Milestone Retainer yield comparator with scope-creep risk buffer, break-even hours, and USD/EUR/VND net take-home after VN 2026 tax & FX rail fees.
+36. **Enterprise LLM / Multi-Agent Token Economics & vLLM ROI Modeler (`#/ai-agent-token-roi`)** — Compares Frontier API tiers against self-hosted vLLM GPU clusters modeling Prompt Caching hit-rates, RAG context overhead, multi-step agent loop growth, and exact monthly break-even request volume.
 
 ## Stack, Security & Verification
 
-- **Frontend:** React 19 + TypeScript (strict) + Vite 6 (`React.lazy` per-tool chunking, `< 70 kB` entry JS) + Tailwind CSS v4 (`@tailwindcss/vite`)
+- **Frontend:** React 19 + TypeScript (strict) + Vite 6 (`React.lazy` per-tool chunking, `< 76 kB` entry JS) + Tailwind CSS v4 (`@tailwindcss/vite`)
 - **Security:** Strict OWASP `Content-Security-Policy` (`script-src 'self'`, `object-src 'none'`, `form-action 'self'`, zero `unsafe-eval`) + `Referrer-Policy`, `0` `dangerouslySetInnerHTML`/`innerHTML`/`eval`, `0` UI emojis, 100% browser-local execution (0 KB uploaded)
 - **UX:** Bilingual `VI / EN`, Obsidian Dark / Swiss Daylight Light themes, lazy-loaded `Ctrl+K` Command Palette & `?` Keyboard Shortcuts overlay, shareable URL presets, responsive `0px` horizontal overflow (`390px` mobile to `1440px+` desktop)
 

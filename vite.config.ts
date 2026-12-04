@@ -24,7 +24,9 @@ export default defineConfig({
             !id.includes('/v5/') &&
             !id.includes('\\v5\\') &&
             !id.includes('/v6/') &&
-            !id.includes('\\v6\\')
+            !id.includes('\\v6\\') &&
+            !id.includes('/v7/') &&
+            !id.includes('\\v7\\')
           ) {
             return 'engines';
           }
