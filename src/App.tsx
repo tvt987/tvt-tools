@@ -433,7 +433,7 @@ export function App() {
             <div className="font-display text-sm font-bold tracking-tight text-[var(--text-primary)] leading-none">
               TVT PRO TOOLS
             </div>
-            <div className="font-mono-num text-[10px] text-[var(--text-muted)] mt-0.5">36 ENGINES · v7.0</div>
+            <div className="font-mono-num text-[10px] text-[var(--text-muted)] mt-0.5">36 ENGINES · v8.0</div>
           </div>
         </button>
         {isMobile && (
@@ -518,7 +518,7 @@ export function App() {
 
   return (
     <div className="min-h-screen flex bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      <aside className="hidden lg:flex lg:w-[264px] lg:shrink-0 lg:flex-col surface-panel border-y-0 border-l-0 sticky top-0 h-screen no-print">
+      <aside className="hidden lg:flex lg:w-[220px] lg:shrink-0 lg:flex-col surface-panel border-y-0 border-l-0 sticky top-0 h-screen no-print">
         {renderSidebar(false)}
       </aside>
 
@@ -532,7 +532,7 @@ export function App() {
       )}
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 h-14 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3 surface-panel border-x-0 border-t-0 backdrop-blur-md no-print">
+        <header className="sticky top-0 z-30 h-12 px-3 sm:px-4 flex items-center justify-between gap-2 sm:gap-3 surface-panel border-x-0 border-t-0 no-print">
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
@@ -646,64 +646,59 @@ export function App() {
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 py-5 sm:py-6">
+        <main className="flex-1 w-full max-w-[1400px] mx-auto px-3.5 sm:px-4 py-3">
           {activeSlug ? (
             <div key={activeSlug} className="panel-enter">
               <Suspense fallback={<ToolLoadingFallback lang={lang} />}>{renderActiveTool()}</Suspense>
             </div>
           ) : (
-            <div className="space-y-6 panel-enter">
-              <section className="relative rounded-2xl surface-panel grid-backdrop overflow-hidden p-5 sm:p-7">
-                <div
-                  className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full opacity-10 dark:opacity-20 blur-3xl"
-                  style={{ background: 'radial-gradient(circle, var(--accent-amber) 0%, transparent 70%)' }}
-                />
-                <div
-                  className="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full opacity-10 dark:opacity-15 blur-3xl"
-                  style={{ background: 'radial-gradient(circle, var(--accent-cyan) 0%, transparent 70%)' }}
-                />
+            <div className="space-y-3 panel-enter">
+              {/* Sleek Single-Row 56px Executive Telemetry Strip — Uncrops LiveArchWorkbenchHero Above Fold */}
+              <section
+                data-testid="executive-telemetry-strip"
+                className="relative rounded-xl surface-panel grid-backdrop overflow-hidden px-3.5 py-2.5 lg:h-[56px] lg:py-0 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5"
+              >
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-md border border-amber-700/30 dark:border-amber-500/35 bg-[var(--accent-amber-soft)] font-mono-num text-[10.5px] font-extrabold text-accent-amber uppercase tracking-wider shrink-0">
+                    TVT PRO TOOLS v8.0
+                  </span>
+                  <h1 className="font-display text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)] truncate">
+                    {t(
+                      lang,
+                      '36 Công Cụ Kỹ Thuật & Kinh Doanh Zero-Server',
+                      '36 Local Client-Side Engineering & Business Engines',
+                    )}
+                  </h1>
+                </div>
 
-                <div className="relative flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-                  <div className="max-w-2xl">
-                    <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-amber-700/30 dark:border-amber-500/35 bg-[var(--accent-amber-soft)] font-mono-num text-[11px] font-semibold text-accent-amber uppercase tracking-wider mb-3">
-                      <span>TVT STUDIO · PRO TOOLS v7.0</span>
-                    </div>
-                    <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-[var(--text-primary)] leading-[1.12]">
-                      {t(lang, '36 Công Cụ Kỹ Thuật & Kinh Doanh Chạy 100% Trên Trình Duyệt', '36 Free Pro Client-Side Engineering & Business Engines')}
-                    </h1>
-                    <p className="text-sm text-[var(--text-secondary)] mt-2.5 leading-relaxed">
-                      {t(
-                        lang,
-                        'Bộ 36 công cụ zero-server (20 Kỹ thuật + 16 Kinh doanh): OpenAPI 3.1 Mock Studio & Codegen, K8s HPA/VPA & OOMKill Sim, Sơ Đồ Kiến Trúc SVG Zero-CDN, OAuth 2.1/OIDC PKCE & JWKS, Lợi Nhuận SOW/Retainer B2B, Kinh Tế Token AI Agent & vLLM, cùng CIDR, Cron, CSP, Docker, GraphQL, BHXH 2026 & EU CBAM.',
-                        '36 zero-server engines (20 Engineering + 16 Business): OpenAPI 3.1 Mock Studio & Codegen, K8s HPA/VPA & OOMKill Cost Sim, Zero-CDN Architecture Diagrammer, OAuth 2.1/OIDC PKCE & JWKS Lab, B2B SOW/Retainer ROI, AI Agent Token & vLLM Break-Even Modeler, plus CIDR, Cron, CSP, Docker, GraphQL, VN BHXH 2026 & EU CBAM.',
-                      )}
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 shrink-0">
-                    {[
-                      ['36', t(lang, 'Công cụ Pro Free', 'Free Pro Engines'), 'text-accent-amber'],
-                      ['0 KB', t(lang, 'Gửi lên Server', 'Uploaded to Cloud'), 'text-accent-emerald'],
-                      ['v7.0', t(lang, '20 Kỹ thuật · 16 KD', '20 Eng · 16 Business'), 'text-accent-cyan'],
-                      ['Ctrl+K', t(lang, 'Phím tắt (? / Esc)', 'Shortcuts (? / Esc)'), 'text-[var(--text-primary)]'],
-                    ].map(([val, lbl, cls]) => (
-                      <div key={lbl} className="rounded-lg bg-[var(--bg-surface)]/95 border border-[var(--border-hairline)] px-3 py-2 min-w-[118px]">
-                        <div className={`font-mono-num text-base font-bold ${cls}`}>{val}</div>
-                        <div className="text-[11px] text-[var(--text-muted)] truncate">{lbl}</div>
-                      </div>
-                    ))}
-                  </div>
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0 font-mono-num text-[11px]">
+                  <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 px-2 py-1 font-semibold text-accent-amber">
+                    36 {t(lang, 'Local Engines', 'Local Engines')}
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-md border border-emerald-600/30 bg-[var(--accent-emerald-soft)] px-2 py-1 font-semibold text-accent-emerald">
+                    0 KB {t(lang, 'Cloud', 'Cloud')}
+                  </span>
+                  <span className="hidden xl:inline-flex items-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 px-2 py-1 text-[var(--text-secondary)]">
+                    20 Eng · 16 Biz
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPaletteOpen(true)}
+                    className="inline-flex items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 py-1 font-bold text-[var(--text-primary)] hover:border-cyan-500 transition-colors cursor-pointer"
+                  >
+                    Ctrl+K
+                  </button>
                 </div>
               </section>
 
               <Suspense
                 fallback={
-                  <div className="surface-panel rounded-2xl p-5 space-y-4">
+                  <div className="surface-panel rounded-2xl p-4 space-y-3">
                     <div className="flex items-center justify-between gap-3">
                       <div className="h-5 w-64 max-w-full rounded skeleton-shimmer" />
-                      <div className="h-7 w-40 rounded-lg skeleton-shimmer" />
+                      <div className="h-7 w-48 rounded-lg skeleton-shimmer" />
                     </div>
-                    <div className="h-[310px] w-full rounded-xl skeleton-shimmer" />
+                    <div className="h-[520px] w-full rounded-xl skeleton-shimmer" />
                   </div>
                 }
               >

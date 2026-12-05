@@ -144,8 +144,10 @@ describe('v7.0 Security (Zero-SAST), Zero-Emoji/Dingbat, Strict OWASP CSP & 36-T
     expect(html).toContain("base-uri 'self'");
     expect(html).toContain("form-action 'self'");
     expect(html).not.toContain('unsafe-eval');
+    expect(html).not.toContain('fonts.googleapis.com');
+    expect(html).not.toContain('fonts.gstatic.com');
     expect(html).toContain('strict-origin-when-cross-origin');
-    expect(html).toContain('v7.0');
+    expect(html).toContain('v8.0');
     expect(html).toContain('36');
   });
 
@@ -165,8 +167,8 @@ describe('v7.0 Security (Zero-SAST), Zero-Emoji/Dingbat, Strict OWASP CSP & 36-T
     }
   });
 
-  it('verifies package.json version is bumped to 7.0.0', () => {
+  it('verifies package.json version is bumped to 8.0.0', () => {
     const pkg = JSON.parse(readFileSync(join(ROOT_DIR, 'package.json'), 'utf8')) as { version: string };
-    expect(pkg.version).toBe('7.0.0');
+    expect(pkg.version).toBe('8.0.0');
   });
 });

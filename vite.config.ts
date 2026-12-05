@@ -11,27 +11,53 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          const n = id.split('\\').join('/');
+
           if (
-            id.includes('node_modules/react/') ||
-            id.includes('node_modules/react-dom/') ||
-            id.includes('node_modules/scheduler/')
+            n.includes('node_modules/react/') ||
+            n.includes('node_modules/react-dom/') ||
+            n.includes('node_modules/scheduler/')
           ) {
             return 'react';
           }
-          if (
-            (id.includes('/src/engines/') || id.includes('\\src\\engines\\')) &&
-            !id.includes('urlPresetState') &&
-            !id.includes('/v5/') &&
-            !id.includes('\\v5\\') &&
-            !id.includes('/v6/') &&
-            !id.includes('\\v6\\') &&
-            !id.includes('/v7/') &&
-            !id.includes('\\v7\\')
-          ) {
-            return 'engines';
-          }
-          if (id.includes('node_modules/qrcode/')) {
+
+          if (n.includes('node_modules/qrcode/')) {
             return 'qrcode';
+          }
+
+          // Shared tool catalog metadata & lightweight SVG/UI primitives -> keeps entry JS <= 42 kB
+          if (
+            n.includes('/src/i18n/toolsMeta') ||
+            n.includes('/src/components/Icons') ||
+            n.includes('/src/components/UiPrimitives')
+          ) {
+            return 'ui-catalog';
+          }
+
+          // Keep T=0 Hero Workbench + its live engine self-contained (zero 155 kB engines pull at T=0)
+          if (
+            n.includes('/src/components/LiveArchWorkbenchHero') ||
+            n.includes('/src/components/DraftingAmbientUnderlay') ||
+            n.includes('/src/components/WorkbenchCanvasPainter') ||
+            n.includes('/src/engines/liveArchBenchEngine') ||
+            n.includes('/src/engines/v6/motionRuntime')
+          ) {
+            return 'hero-workbench';
+          }
+
+          // Route v5/v6/v7/v8 deep engine modules into lazy 'workbench-deep' (Windows-safe forward slashes)
+          if (
+            (n.includes('/src/engines/v5/') ||
+              n.includes('/src/engines/v6/') ||
+              n.includes('/src/engines/v7/') ||
+              n.includes('/src/engines/v8/')) &&
+            !n.includes('workspacePrefs')
+          ) {
+            return 'workbench-deep';
+          }
+
+          if (n.includes('/src/engines/') && !n.includes('urlPresetState')) {
+            return 'engines';
           }
         },
       },

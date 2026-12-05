@@ -142,7 +142,7 @@ export function ShortcutsModal({
 
         <div className="flex items-center justify-between px-4 py-2.5 text-[11px] font-mono-num text-[var(--text-muted)] hairline-t bg-[var(--bg-elevated)]/60">
           <span>{t(lang, 'Nhấn ? hoặc Esc để đóng', 'Press ? or Esc to close')}</span>
-          <span>TVT PRO TOOLS v7.0</span>
+          <span>TVT PRO TOOLS v8.0</span>
         </div>
       </div>
     </div>

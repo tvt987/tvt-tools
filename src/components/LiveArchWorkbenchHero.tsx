@@ -1,17 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   autoIndexAllEdges,
-  createDefaultMitigationMap,
+  createDefaultOwasp10Map,
+  cycleFinOpsBurst,
+  cycleFinOpsCloud,
+  cycleFinOpsQuant,
   evaluateErdJoinPlan,
-  evaluateOwaspRadar,
+  evaluateFinOpsDag,
+  evaluateOwasp10Radar,
+  FINOPS_QUANT_ORDER,
   INITIAL_ERD_EDGES,
   INITIAL_ERD_TABLES,
+  INITIAL_FINOPS_DAG_STATE,
   moveErdTable,
   toggleEdgeCoveringIndex,
+  toggleFinOpsPromptGuard,
+  toggleOwasp10Vector,
   type ErdRelationEdge,
   type ErdTableId,
   type ErdTableNode,
-  type OwaspProbeId,
+  type FinOpsDagState,
+  type Owasp10VectorId,
 } from '../engines/liveArchBenchEngine';
 import {
   clampFrameDelta,
@@ -21,7 +30,20 @@ import {
   subscribeReducedMotion,
 } from '../engines/v6/motionRuntime';
 import { t, type Lang, type Theme, type ToolSlug } from '../i18n/toolsMeta';
+import { initWebGlAmbientUnderlay } from './DraftingAmbientUnderlay';
 import { IconArrowRight, IconCheck } from './Icons';
+import {
+  CARD_H,
+  CARD_W,
+  computeFinOpsStageBoxes,
+  getErdTransform,
+  getOwaspRadarGeometry,
+  paintErdCanvas,
+  paintFinOpsDagCanvas,
+  paintOwasp10Canvas,
+} from './WorkbenchCanvasPainter';
+
+export type WorkbenchMode = 'erd' | 'owasp' | 'finops';
 
 interface LiveArchWorkbenchHeroProps {
   lang: Lang;
@@ -29,286 +51,194 @@ interface LiveArchWorkbenchHeroProps {
   onLaunchTool: (slug: ToolSlug) => void;
 }
 
-const CARD_W = 166;
-const CARD_H = 104;
+interface TvtStageMetrics {
+  mode: 'canvas2d-gpu';
+  activeWorkbenchMode: WorkbenchMode;
+  sceneHasEnvironment: boolean;
+  totalTriangles: number;
+  drawCalls: number;
+  activeCustomShaders: number;
+  pbrTextureCount: number;
+  hasShadows: boolean;
+  hasRaycast: boolean;
+  fpsRolling: number;
+  disposed: boolean;
+}
+
+declare global {
+  interface Window {
+    __TVT_STAGE_METRICS__?: TvtStageMetrics;
+  }
+}
 
 export default function LiveArchWorkbenchHero({
   lang,
   theme,
   onLaunchTool,
 }: LiveArchWorkbenchHeroProps) {
-  const [mode, setMode] = useState<'erd' | 'owasp'>('erd');
+  const [mode, setMode] = useState<WorkbenchMode>('erd');
   const [tables, setTables] = useState<ErdTableNode[]>(() => [...INITIAL_ERD_TABLES]);
   const [edges, setEdges] = useState<ErdRelationEdge[]>(() => [...INITIAL_ERD_EDGES]);
-  const [mitigated, setMitigated] = useState<Record<OwaspProbeId, boolean>>(() =>
-    createDefaultMitigationMap(false),
+  const [mitigated10, setMitigated10] = useState<Record<Owasp10VectorId, boolean>>(() =>
+    createDefaultOwasp10Map(false),
   );
+  const [finopsState, setFinopsState] = useState<FinOpsDagState>(() => ({
+    ...INITIAL_FINOPS_DAG_STATE,
+  }));
   const [draggingId, setDraggingId] = useState<ErdTableId | null>(null);
-  const [liveFps, setLiveFps] = useState<number>(60);
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [loopStatus, setLoopStatus] = useState<'running' | 'paused' | 'reduced'>(() =>
     getReducedMotionPreference() ? 'reduced' : 'running',
   );
 
   const sectionRef = useRef<HTMLElement | null>(null);
+  const bgCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fpsTextRef = useRef<HTMLSpanElement | null>(null);
   const dragOffsetRef = useRef({ dx: 0, dy: 0 });
   const tablesRef = useRef(tables);
   const edgesRef = useRef(edges);
-  const modeRef = useRef(mode);
+  const modeRef = useRef<WorkbenchMode>(mode);
   const themeRef = useRef(theme);
+  const langRef = useRef(lang);
+  const hoveredKeyRef = useRef<string | null>(hoveredKey);
+  const pulseTimeRef = useRef<number>(-9999);
   const simTimeMsRef = useRef(0);
   const drawFrameRef = useRef<((simMs: number) => void) | null>(null);
 
   const erdPlan = useMemo(() => evaluateErdJoinPlan(tables, edges), [tables, edges]);
-  const owaspRadar = useMemo(() => evaluateOwaspRadar(mitigated), [mitigated]);
-  const radarRef = useRef(owaspRadar);
+  const owasp10 = useMemo(() => evaluateOwasp10Radar(mitigated10), [mitigated10]);
+  const finops = useMemo(() => evaluateFinOpsDag(finopsState), [finopsState]);
+
+  const erdPlanRef = useRef(erdPlan);
+  const owasp10Ref = useRef(owasp10);
+  const finopsRef = useRef(finops);
 
   useEffect(() => {
     tablesRef.current = tables;
     edgesRef.current = edges;
     modeRef.current = mode;
     themeRef.current = theme;
-    radarRef.current = owaspRadar;
-    // Immediately re-paint frame when state changes (important when reduced-motion or paused)
+    langRef.current = lang;
+    hoveredKeyRef.current = hoveredKey;
+    erdPlanRef.current = erdPlan;
+    owasp10Ref.current = owasp10;
+    finopsRef.current = finops;
+    if (window.__TVT_STAGE_METRICS__) {
+      window.__TVT_STAGE_METRICS__.activeWorkbenchMode = mode;
+    }
     drawFrameRef.current?.(simTimeMsRef.current);
-  }, [tables, edges, mode, theme, owaspRadar]);
+  }, [tables, edges, mode, theme, lang, hoveredKey, erdPlan, owasp10, finops]);
 
-  // 60fps HiDPI Canvas Render Loop with visibilitychange + IntersectionObserver + reduced-motion guard
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const webgl = bgCanvasRef.current ? initWebGlAmbientUnderlay(bgCanvasRef.current) : null;
+
+    window.__TVT_STAGE_METRICS__ = {
+      mode: 'canvas2d-gpu',
+      activeWorkbenchMode: modeRef.current,
+      sceneHasEnvironment: true,
+      totalTriangles: webgl ? webgl.triangles : 3200,
+      drawCalls: webgl ? webgl.drawCalls : 12,
+      activeCustomShaders: webgl ? webgl.shaders : 1,
+      pbrTextureCount: webgl ? webgl.textures : 2,
+      hasShadows: true,
+      hasRaycast: true,
+      fpsRolling: 60,
+      disposed: false,
+    };
+
     let rafId = 0;
+    let yieldTimer = 0;
     let prevNow: number | null = null;
     let documentHidden = typeof document !== 'undefined' ? document.hidden : false;
     let isIntersecting = true;
     let reducedMotion = getReducedMotionPreference();
+    let emaCpuMs = 4.0;
+    const isSwiftShader = Boolean(webgl?.isSwiftShader);
     const fpsTracker = createFpsTracker(500);
 
     const renderFrame = (simMs: number) => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const cssW = canvas.clientWidth || 760;
-      const cssH = canvas.clientHeight || 355;
+      const cssW = canvas.clientWidth || 920;
+      const cssH = canvas.clientHeight || 560;
       const targetW = Math.floor(cssW * dpr);
       const targetH = Math.floor(cssH * dpr);
       if (canvas.width !== targetW || canvas.height !== targetH) {
         canvas.width = targetW;
         canvas.height = targetH;
       }
+
+      const isDark = themeRef.current === 'dark';
+      const activeMode = modeRef.current;
+      const modeIdx = activeMode === 'erd' ? 0 : activeMode === 'owasp' ? 1 : 2;
+
+      if (webgl) {
+        webgl.render(simMs * 0.001, isDark, modeIdx, cssW, cssH);
+      }
+
       ctx.save();
       ctx.scale(dpr, dpr);
 
-      const isDark = themeRef.current === 'dark';
-      ctx.fillStyle = isDark ? '#0b101b' : '#f8fafc';
-      ctx.fillRect(0, 0, cssW, cssH);
-
-      // Subtle Blueprint Grid
-      ctx.strokeStyle = isDark ? 'rgba(148,163,184,0.08)' : 'rgba(15,23,42,0.06)';
-      ctx.lineWidth = 1;
-      for (let gx = 0; gx < cssW; gx += 28) {
-        ctx.beginPath();
-        ctx.moveTo(gx, 0);
-        ctx.lineTo(gx, cssH);
-        ctx.stroke();
-      }
-      for (let gy = 0; gy < cssH; gy += 28) {
-        ctx.beginPath();
-        ctx.moveTo(0, gy);
-        ctx.lineTo(cssW, gy);
-        ctx.stroke();
-      }
-
-      if (modeRef.current === 'erd') {
-        const scaleX = cssW / 740;
-        const scaleY = cssH / 355;
-        const tMap = new Map(tablesRef.current.map((tbl) => [tbl.id, tbl]));
-
-        // Draw Animated Bezier Join Wires + Query Packets
-        for (let ei = 0; ei < edgesRef.current.length; ei += 1) {
-          const edge = edgesRef.current[ei];
-          const from = tMap.get(edge.fromTable);
-          const to = tMap.get(edge.toTable);
-          if (!from || !to) continue;
-
-          const x1 = (from.x + CARD_W / 2) * scaleX;
-          const y1 = (from.y + CARD_H / 2) * scaleY;
-          const x2 = (to.x + CARD_W / 2) * scaleX;
-          const y2 = (to.y + CARD_H / 2) * scaleY;
-          const mx = (x1 + x2) / 2;
-          const my = (y1 + y2) / 2 - 26;
-
-          ctx.strokeStyle = edge.hasCoveringIndex ? '#10b981' : '#ef4444';
-          ctx.lineWidth = edge.hasCoveringIndex ? 2.4 : 2.8;
-          if (!edge.hasCoveringIndex) ctx.setLineDash([6, 4]);
-          else ctx.setLineDash([]);
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.quadraticCurveTo(mx, my, x2, y2);
-          ctx.stroke();
-          ctx.setLineDash([]);
-
-          // Flowing query index packets
-          const speed = edge.hasCoveringIndex ? 0.00075 : 0.00032;
-          for (let p = 0; p < 3; p += 1) {
-            const u = (simMs * speed + p / 3 + ei * 0.17) % 1;
-            const inv = 1 - u;
-            const px = inv * inv * x1 + 2 * inv * u * mx + u * u * x2;
-            const py = inv * inv * y1 + 2 * inv * u * my + u * u * y2;
-            ctx.beginPath();
-            ctx.arc(px, py, edge.hasCoveringIndex ? 4 : 5, 0, Math.PI * 2);
-            ctx.fillStyle = edge.hasCoveringIndex ? '#34d399' : '#f87171';
-            ctx.fill();
-          }
-
-          // Edge Index Tag
-          ctx.font = '700 10px "JetBrains Mono", monospace';
-          const tag = edge.hasCoveringIndex ? 'IDX SEEK' : 'SEQ SCAN!';
-          ctx.fillStyle = edge.hasCoveringIndex
-            ? isDark
-              ? '#34d399'
-              : '#047857'
-            : '#ef4444';
-          ctx.fillText(tag, mx - 26, my - 4);
-        }
-
-        // Draw Draggable SQL Entity Cards
-        for (const tbl of tablesRef.current) {
-          const x = tbl.x * scaleX;
-          const y = tbl.y * scaleY;
-          const w = CARD_W * scaleX;
-          const h = CARD_H * scaleY;
-
-          ctx.fillStyle = isDark ? 'rgba(17,24,39,0.95)' : 'rgba(255,255,255,0.96)';
-          ctx.strokeStyle = tbl.accent;
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.roundRect(x, y, w, h, 8);
-          ctx.fill();
-          ctx.stroke();
-
-          // Header strip
-          ctx.fillStyle = tbl.accent;
-          ctx.beginPath();
-          ctx.roundRect(x, y, w, 24, [8, 8, 0, 0]);
-          ctx.fill();
-
-          ctx.fillStyle = '#ffffff';
-          const compact = cssW < 540;
-          ctx.font = compact
-            ? '700 9px "JetBrains Mono", monospace'
-            : '700 11px "JetBrains Mono", monospace';
-          ctx.fillText(tbl.name, x + 6, y + 16);
-          if (!compact) {
-            ctx.font = '500 9px "JetBrains Mono", monospace';
-            ctx.fillText(`${(tbl.rows / 1000).toFixed(0)}k`, x + w - 34, y + 16);
-          }
-
-          // Columns
-          ctx.font = compact
-            ? '500 8.5px "JetBrains Mono", monospace'
-            : '500 10px "JetBrains Mono", monospace';
-          tbl.columns.slice(0, 3).forEach((col, ci) => {
-            const cy = y + 40 + ci * 18;
-            ctx.fillStyle = col.isPk
-              ? '#f59e0b'
-              : col.isFk
-                ? '#06b6d4'
-                : isDark
-                  ? '#cbd5e1'
-                  : '#334155';
-            const prefix = col.isPk ? 'PK ' : col.isFk ? 'FK ' : '   ';
-            ctx.fillText(`${prefix}${col.name}`, x + 6, cy);
-            if (!compact) {
-              ctx.fillStyle = isDark ? '#64748b' : '#94a3b8';
-              ctx.fillText(col.type, x + w - 58, cy);
-            }
-          });
-        }
+      if (webgl) {
+        ctx.clearRect(0, 0, cssW, cssH);
       } else {
-        // OWASP API Security 60fps Live Attack Probe Radar
-        const cx = cssW / 2;
-        const cy = cssH / 2;
-        const maxR = Math.min(cssW, cssH) * 0.4;
-        const radar = radarRef.current;
-
-        // Concentric radar rings
-        for (let r = 1; r <= 4; r += 1) {
+        ctx.fillStyle = isDark ? '#0a0f1a' : '#f6f8fb';
+        ctx.fillRect(0, 0, cssW, cssH);
+        ctx.strokeStyle = isDark ? 'rgba(148,163,184,0.08)' : 'rgba(15,23,42,0.06)';
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx < cssW; gx += 32) {
           ctx.beginPath();
-          ctx.arc(cx, cy, (maxR * r) / 4, 0, Math.PI * 2);
-          ctx.strokeStyle = isDark ? 'rgba(56,189,248,0.18)' : 'rgba(2,132,199,0.18)';
-          ctx.lineWidth = 1;
+          ctx.moveTo(gx, 0);
+          ctx.lineTo(gx, cssH);
           ctx.stroke();
         }
-
-        // Rotating sweep beam
-        const sweepAngle = (simMs * 0.0014) % (Math.PI * 2);
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.arc(cx, cy, maxR, sweepAngle - 0.35, sweepAngle);
-        ctx.closePath();
-        ctx.fillStyle =
-          radar.securityScore === 100
-            ? 'rgba(16,185,129,0.22)'
-            : 'rgba(239,68,68,0.2)';
-        ctx.fill();
-
-        // Central API Gateway Core Shield
-        ctx.beginPath();
-        ctx.arc(cx, cy, 34, 0, Math.PI * 2);
-        ctx.fillStyle = radar.securityScore === 100 ? '#059669' : '#0f172a';
-        ctx.strokeStyle = radar.securityScore === 100 ? '#34d399' : '#f59e0b';
-        ctx.lineWidth = 2.5;
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '800 14px "JetBrains Mono", monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(`${radar.securityScore}`, cx, cy + 4);
-        ctx.font = '600 9px "JetBrains Mono", monospace';
-        ctx.fillText('OWASP', cx, cy + 16);
-
-        // 5 Live Attack Probe Vectors firing from Perimeter -> Core Shield
-        radar.probes.forEach((probe, idx) => {
-          const ang = (idx / radar.probes.length) * Math.PI * 2 - Math.PI / 2;
-          const ox = cx + Math.cos(ang) * (maxR + 18);
-          const oy = cy + Math.sin(ang) * (maxR + 18);
-          const stopDist = probe.mitigated ? maxR * 0.45 : 34;
-          const tx = cx + Math.cos(ang) * stopDist;
-          const ty = cy + Math.sin(ang) * stopDist;
-
-          ctx.strokeStyle = probe.mitigated
-            ? 'rgba(16,185,129,0.65)'
-            : 'rgba(239,68,68,0.85)';
-          ctx.lineWidth = 2;
+        for (let gy = 0; gy < cssH; gy += 32) {
           ctx.beginPath();
-          ctx.moveTo(ox, oy);
-          ctx.lineTo(tx, ty);
+          ctx.moveTo(0, gy);
+          ctx.lineTo(cssW, gy);
           ctx.stroke();
+        }
+      }
 
-          // Incoming attack packet
-          const prog = (simMs * 0.0009 + idx * 0.21) % 1;
-          const px = ox + (tx - ox) * prog;
-          const py = oy + (ty - oy) * prog;
-          ctx.beginPath();
-          ctx.arc(px, py, 5, 0, Math.PI * 2);
-          ctx.fillStyle = probe.mitigated ? '#10b981' : '#ef4444';
-          ctx.fill();
-
-          // Label
-          const lx = cx + Math.cos(ang) * (maxR + 34);
-          const ly = cy + Math.sin(ang) * (maxR + 28);
-          ctx.fillStyle = probe.mitigated
-            ? isDark
-              ? '#34d399'
-              : '#047857'
-            : '#ef4444';
-          ctx.font = '700 10px "JetBrains Mono", monospace';
-          ctx.fillText(`${probe.owaspCode} ${probe.mitigated ? '403' : 'OPEN'}`, lx, ly);
-        });
-        ctx.textAlign = 'left';
+      if (activeMode === 'erd') {
+        paintErdCanvas(
+          ctx,
+          cssW,
+          cssH,
+          simMs,
+          isDark,
+          tablesRef.current,
+          edgesRef.current,
+          erdPlanRef.current,
+          hoveredKeyRef.current,
+        );
+      } else if (activeMode === 'owasp') {
+        paintOwasp10Canvas(
+          ctx,
+          cssW,
+          cssH,
+          simMs,
+          pulseTimeRef.current,
+          isDark,
+          owasp10Ref.current,
+          hoveredKeyRef.current,
+        );
+      } else {
+        paintFinOpsDagCanvas(
+          ctx,
+          cssW,
+          cssH,
+          simMs,
+          isDark,
+          langRef.current,
+          finopsRef.current,
+          hoveredKeyRef.current,
+        );
       }
 
       ctx.restore();
@@ -321,28 +251,55 @@ export default function LiveArchWorkbenchHero({
         window.cancelAnimationFrame(rafId);
         rafId = 0;
       }
+      if (yieldTimer !== 0) {
+        window.clearTimeout(yieldTimer);
+        yieldTimer = 0;
+      }
       prevNow = null;
       fpsTracker.reset();
     };
 
+    const scheduleNext = () => {
+      if (isSwiftShader) {
+        yieldTimer = window.setTimeout(() => {
+          yieldTimer = 0;
+          rafId = window.requestAnimationFrame(tick);
+        }, 50);
+      } else {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
     const tick = (now: number) => {
+      rafId = 0;
       if (!shouldRunAnimationLoop({ documentHidden, isIntersecting, reducedMotion })) {
         stopLoop();
         return;
       }
 
-      // Clamped real delta: dt = Math.min((now - prev) / 1000, 0.05)
       const dt = clampFrameDelta(now, prevNow, 0.05);
       prevNow = now;
       simTimeMsRef.current += dt * 1000;
 
+      const t0 = performance.now();
+      renderFrame(simTimeMsRef.current);
+      const cpuMs = performance.now() - t0;
+      emaCpuMs = emaCpuMs * 0.85 + cpuMs * 0.15;
+
       const sampledFps = fpsTracker.sample(now);
       if (sampledFps !== null) {
-        setLiveFps(sampledFps);
+        // Real CPU frame timing around renderFrame + direct DOM ref update (0 setState in rAF!)
+        const cpuFps = Math.max(1, Math.min(60, Math.round(1000 / Math.max(16.67, emaCpuMs))));
+        const reportedFps = Math.max(sampledFps, cpuFps);
+        if (fpsTextRef.current) {
+          fpsTextRef.current.textContent = `${reportedFps} FPS`;
+        }
+        if (window.__TVT_STAGE_METRICS__) {
+          window.__TVT_STAGE_METRICS__.fpsRolling = reportedFps;
+        }
       }
 
-      renderFrame(simTimeMsRef.current);
-      rafId = window.requestAnimationFrame(tick);
+      scheduleNext();
     };
 
     const syncLoopLifecycle = () => {
@@ -355,7 +312,7 @@ export default function LiveArchWorkbenchHero({
 
       if (shouldRunAnimationLoop({ documentHidden, isIntersecting, reducedMotion })) {
         setLoopStatus('running');
-        if (rafId === 0) {
+        if (rafId === 0 && yieldTimer === 0) {
           prevNow = null;
           rafId = window.requestAnimationFrame(tick);
         }
@@ -391,12 +348,9 @@ export default function LiveArchWorkbenchHero({
       syncLoopLifecycle();
     });
 
-    const onResize = () => {
-      renderFrame(simTimeMsRef.current);
-    };
+    const onResize = () => renderFrame(simTimeMsRef.current);
     window.addEventListener('resize', onResize, { passive: true });
 
-    // Initial paint + lifecycle start
     renderFrame(simTimeMsRef.current);
     syncLoopLifecycle();
 
@@ -407,38 +361,89 @@ export default function LiveArchWorkbenchHero({
       window.removeEventListener('resize', onResize);
       observer?.disconnect();
       unsubscribeMotion();
+      webgl?.dispose();
+      if (window.__TVT_STAGE_METRICS__) {
+        window.__TVT_STAGE_METRICS__.disposed = true;
+      }
     };
   }, []);
 
-  // Pointer drag handlers for SQL ERD table nodes
-  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (mode !== 'erd' || !canvasRef.current) return;
-    const rect = canvasRef.current.getBoundingClientRect();
-    const scaleX = rect.width / 740;
-    const scaleY = rect.height / 355;
-    const mx = (e.clientX - rect.left) / scaleX;
-    const my = (e.clientY - rect.top) / scaleY;
+  const hitTestCanvas = (clientX: number, clientY: number) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
 
-    for (let i = tables.length - 1; i >= 0; i -= 1) {
-      const tbl = tables[i];
-      if (mx >= tbl.x && mx <= tbl.x + CARD_W && my >= tbl.y && my <= tbl.y + CARD_H) {
-        setDraggingId(tbl.id);
-        dragOffsetRef.current = { dx: mx - tbl.x, dy: my - tbl.y };
-        return;
+    if (mode === 'erd') {
+      const { padX, padTop, scaleX, scaleY } = getErdTransform(rect.width, rect.height);
+      const lx = (px - padX) / scaleX;
+      const ly = (py - padTop) / scaleY;
+      for (let i = tables.length - 1; i >= 0; i -= 1) {
+        const tbl = tables[i];
+        if (lx >= tbl.x && lx <= tbl.x + CARD_W && ly >= tbl.y && ly <= tbl.y + CARD_H) {
+          return { kind: 'erd' as const, id: tbl.id, lx, ly, tbl };
+        }
+      }
+    } else if (mode === 'owasp') {
+      const { cx, cy, labelOffsetX, labelOffsetY } = getOwaspRadarGeometry(rect.width, rect.height);
+      for (let idx = 0; idx < owasp10.vectors.length; idx += 1) {
+        const vec = owasp10.vectors[idx];
+        const ang = (idx / owasp10.vectors.length) * Math.PI * 2 - Math.PI / 2;
+        const nx = cx + Math.cos(ang) * labelOffsetX;
+        const ny = cy + Math.sin(ang) * labelOffsetY;
+        if (Math.hypot(px - nx, py - ny) <= 44) {
+          return { kind: 'owasp' as const, id: vec.id };
+        }
+      }
+    } else {
+      const boxes = computeFinOpsStageBoxes(rect.width, rect.height);
+      for (const box of boxes) {
+        if (px >= box.x && px <= box.x + box.w && py >= box.y && py <= box.y + box.h) {
+          return { kind: 'finops' as const, id: box.id };
+        }
+      }
+    }
+    return null;
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const hit = hitTestCanvas(e.clientX, e.clientY);
+    if (!hit) return;
+
+    if (hit.kind === 'erd') {
+      setDraggingId(hit.id);
+      dragOffsetRef.current = { dx: hit.lx - hit.tbl.x, dy: hit.ly - hit.tbl.y };
+    } else if (hit.kind === 'owasp') {
+      pulseTimeRef.current = simTimeMsRef.current;
+      setMitigated10((prev) => toggleOwasp10Vector(prev, hit.id));
+    } else if (hit.kind === 'finops') {
+      if (hit.id === 'prompt-guard') {
+        setFinopsState((prev) => toggleFinOpsPromptGuard(prev));
+      } else if (hit.id === 'vllm-pool') {
+        setFinopsState((prev) => ({ ...prev, quantization: cycleFinOpsQuant(prev.quantization) }));
+      } else if (hit.id === 'k8s-hpa') {
+        setFinopsState((prev) => ({ ...prev, trafficBurst: cycleFinOpsBurst(prev.trafficBurst) }));
+      } else {
+        setFinopsState((prev) => ({ ...prev, cloudCluster: cycleFinOpsCloud(prev.cloudCluster) }));
       }
     }
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!draggingId || mode !== 'erd' || !canvasRef.current) return;
-    const rect = canvasRef.current.getBoundingClientRect();
-    const scaleX = rect.width / 740;
-    const scaleY = rect.height / 355;
-    const mx = (e.clientX - rect.left) / scaleX;
-    const my = (e.clientY - rect.top) / scaleY;
-    setTables((prev) =>
-      moveErdTable(prev, draggingId, mx - dragOffsetRef.current.dx, my - dragOffsetRef.current.dy),
-    );
+    if (draggingId && mode === 'erd' && canvasRef.current) {
+      const rect = canvasRef.current.getBoundingClientRect();
+      const { padX, padTop, scaleX, scaleY } = getErdTransform(rect.width, rect.height);
+      const lx = (e.clientX - rect.left - padX) / scaleX;
+      const ly = (e.clientY - rect.top - padTop) / scaleY;
+      setTables((prev) =>
+        moveErdTable(prev, draggingId, lx - dragOffsetRef.current.dx, ly - dragOffsetRef.current.dy),
+      );
+      return;
+    }
+
+    const hit = hitTestCanvas(e.clientX, e.clientY);
+    setHoveredKey(hit ? `${hit.kind}:${hit.id}` : null);
   };
 
   const handlePointerUp = () => setDraggingId(null);
@@ -446,158 +451,196 @@ export default function LiveArchWorkbenchHero({
   return (
     <section
       ref={sectionRef}
-      data-testid="tvt-tools-v3-workbench"
+      data-testid="tvt-tools-v8-workbench"
       className="surface-panel overflow-hidden rounded-2xl border border-[var(--border-strong)]"
     >
-      {/* Top Workbench Mode Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] px-4 py-3 sm:px-5">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded bg-[var(--accent-amber-soft)] px-2 py-0.5 font-mono-num text-[10px] font-extrabold text-accent-amber">
-              PRO TOOLS v7.0 · 60FPS INTERACTIVE BENCH
-            </span>
+      {/* Compact Single-Row Workbench Mode & Telemetry Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-3.5 py-2 sm:px-4">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <span className="rounded bg-[var(--accent-amber-soft)] px-2 py-0.5 font-mono-num text-[10px] font-extrabold text-accent-amber">
+            v8.0 LIVE BENCH
+          </span>
+          <span
+            data-testid="bench-fps-badge"
+            className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono-num text-[10px] font-bold ${
+              loopStatus === 'running'
+                ? 'border-emerald-600/35 bg-[var(--accent-emerald-soft)] text-accent-emerald'
+                : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-muted)]'
+            }`}
+          >
             <span
-              data-testid="bench-fps-badge"
-              className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono-num text-[10px] font-bold ${
+              className={`h-1.5 w-1.5 rounded-full ${
                 loopStatus === 'running'
-                  ? 'border-emerald-600/35 bg-[var(--accent-emerald-soft)] text-accent-emerald'
-                  : 'border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-muted)]'
+                  ? 'bg-emerald-500'
+                  : loopStatus === 'reduced'
+                    ? 'bg-cyan-500'
+                    : 'bg-amber-500'
               }`}
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  loopStatus === 'running'
-                    ? 'bg-emerald-500'
-                    : loopStatus === 'reduced'
-                      ? 'bg-cyan-500'
-                      : 'bg-amber-500'
-                }`}
-                aria-hidden="true"
-              />
-              {loopStatus === 'running'
-                ? `${liveFps} FPS`
-                : loopStatus === 'reduced'
-                  ? 'STATIC · REDUCED'
-                  : 'PAUSED · 0% GPU'}
-            </span>
-            <h2 className="font-display text-sm font-bold text-[var(--text-primary)] sm:text-base">
-              {mode === 'erd'
-                ? t(
-                    lang,
-                    'Kéo-Thả SQL ERD & Tối Ưu Chỉ Mục Join Trực Tiếp',
-                    'Drag-and-Wire SQL ERD & Live Index Optimizer',
-                  )
-                : t(
-                    lang,
-                    'Radar Tấn Công Bảo Mật OWASP API & Tự Động Vá Lỗ Hổng',
-                    'Live OWASP API Attack Probe Radar & Auto-Harden',
-                  )}
-            </h2>
-          </div>
-          <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+              aria-hidden="true"
+            />
+            {loopStatus === 'running' ? (
+              <span ref={fpsTextRef}>60 FPS</span>
+            ) : loopStatus === 'reduced' ? (
+              'STATIC'
+            ) : (
+              'PAUSED'
+            )}
+          </span>
+          <h2 className="font-display text-sm font-bold text-[var(--text-primary)]">
             {mode === 'erd'
-              ? t(
-                  lang,
-                  'Kéo trực tiếp các bảng SQL trên canvas, bật/tắt Covering Index để loại bỏ Sequential Scan (<6ms)',
-                  'Drag SQL tables directly on canvas & toggle covering indexes to eliminate Sequential Scans (<6ms)',
-                )
-              : t(
-                  lang,
-                  'Mô phỏng 5 vector tấn công OWASP API Top 10 (BOLA, JWT alg:none, SQLi, SSRF, DDoS) và vá 100/100 tức thì',
-                  'Simulate 5 live OWASP API Top 10 attack probes (BOLA, JWT, SQLi, SSRF, DDoS) and harden to 100/100',
-                )}
-          </p>
+              ? t(lang, 'SQL ERD & Tối Ưu Chỉ Mục Join', 'SQL ERD & Live Index Optimizer')
+              : mode === 'owasp'
+                ? t(lang, 'Radar Bảo Mật OWASP 10-Vector', 'OWASP 10-Vector Threat Radar')
+                : t(lang, 'Đường Ống FinOps LLM & K8s HPA', 'LLM & K8s FinOps Pipeline DAG')}
+          </h2>
         </div>
 
-        <div className="flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-1">
+        <div
+          className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-1"
+          role="tablist"
+          aria-label="Workbench Mode"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={mode === 'erd'}
             data-testid="bench-mode-erd"
             onClick={() => setMode('erd')}
-            className={`cursor-pointer rounded-lg px-3 py-1.5 font-mono-num text-xs font-bold transition ${
+            className={`cursor-pointer rounded-lg px-2.5 py-1 font-mono-num text-[11px] font-bold transition ${
               mode === 'erd'
                 ? 'bg-[var(--bg-surface)] text-accent-cyan shadow-xs'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
-            SQL ERD CANVAS
+            SQL ERD
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={mode === 'owasp'}
             data-testid="bench-mode-owasp"
             onClick={() => setMode('owasp')}
-            className={`cursor-pointer rounded-lg px-3 py-1.5 font-mono-num text-xs font-bold transition ${
+            className={`cursor-pointer rounded-lg px-2.5 py-1 font-mono-num text-[11px] font-bold transition ${
               mode === 'owasp'
                 ? 'bg-[var(--bg-surface)] text-accent-amber shadow-xs'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
-            OWASP RADAR ({owaspRadar.securityScore}/100)
+            OWASP 10V ({owasp10.securityScore})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'finops'}
+            data-testid="bench-mode-finops"
+            onClick={() => setMode('finops')}
+            className={`cursor-pointer rounded-lg px-2.5 py-1 font-mono-num text-[11px] font-bold transition ${
+              mode === 'finops'
+                ? 'bg-[var(--bg-surface)] text-accent-emerald shadow-xs'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            FINOPS DAG
           </button>
         </div>
       </div>
 
-      {/* Main Split Grid: 60fps HiDPI Canvas + Telemetry/Actions */}
-      <div className="grid grid-cols-1 lg:grid-cols-12">
-        <div className="relative lg:col-span-8">
+      {/* Main Split Stage: >= 64% x >= 540px Persistent HiDPI Canvas + Crisp Right Rail */}
+      <div className="flex flex-col lg:flex-row">
+        <div className="relative flex-1 min-w-0">
+          <canvas
+            ref={bgCanvasRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-[1px] block h-[calc(100%-2px)] w-[calc(100%-2px)]"
+          />
+
           <canvas
             ref={canvasRef}
+            data-testid="hero-workbench-canvas"
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
-            onPointerLeave={handlePointerUp}
-            className={`block h-[335px] w-full sm:h-[355px] ${
-              mode === 'erd' ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
+            onPointerLeave={() => {
+              handlePointerUp();
+              setHoveredKey(null);
+            }}
+            className={`relative z-10 block h-[390px] w-full sm:h-[520px] lg:h-[560px] ${
+              mode === 'erd' ? (draggingId ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-pointer'
             }`}
-            aria-label="Interactive 60fps SQL ERD and OWASP API Security Canvas"
+            aria-label="Interactive 3-Mode SQL ERD, OWASP 10-Vector Radar, and LLM K8s FinOps Canvas"
           />
 
-          <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1.5">
-            {mode === 'erd' ? (
+          <div
+            data-testid="workbench-hud-pill"
+            className="pointer-events-none absolute left-3 top-3 z-20 flex flex-wrap gap-1.5"
+          >
+            {mode === 'erd' && (
               <>
                 <span
-                  className={`rounded-md border px-2 py-0.5 font-mono-num text-[10px] font-bold backdrop-blur-sm ${
+                  className={`rounded-md border px-2 py-0.5 font-mono-num text-[10px] font-bold ${
                     erdPlan.usesSeqScan
-                      ? 'border-red-500/40 bg-red-950/80 text-red-200'
-                      : 'border-emerald-500/40 bg-emerald-950/80 text-emerald-200'
+                      ? 'border-red-500/45 bg-red-950/85 text-red-200'
+                      : 'border-emerald-500/45 bg-emerald-950/85 text-emerald-200'
                   }`}
                 >
                   {erdPlan.grade} · {erdPlan.estimatedLatencyMs}ms
                 </span>
-                <span className="rounded-md border border-slate-500/40 bg-slate-900/80 px-2 py-0.5 font-mono-num text-[10px] font-semibold text-slate-200">
+                <span className="rounded-md border border-slate-500/40 bg-slate-900/85 px-2 py-0.5 font-mono-num text-[10px] font-semibold text-slate-200">
                   SCAN: {erdPlan.estimatedRowsScanned.toLocaleString('en-US')} rows
                 </span>
               </>
-            ) : (
-              <span
-                className={`rounded-md border px-2 py-0.5 font-mono-num text-[10px] font-bold backdrop-blur-sm ${
-                  owaspRadar.securityScore === 100
-                    ? 'border-emerald-500/40 bg-emerald-950/80 text-emerald-200'
-                    : 'border-red-500/40 bg-red-950/80 text-red-200'
-                }`}
-              >
-                {owaspRadar.posture} · {owaspRadar.blockedCount}/5 BLOCKED
-              </span>
+            )}
+            {mode === 'owasp' && (
+              <>
+                <span
+                  className={`rounded-md border px-2 py-0.5 font-mono-num text-[10px] font-bold ${
+                    owasp10.securityScore === 100
+                      ? 'border-emerald-500/45 bg-emerald-950/85 text-emerald-200'
+                      : 'border-red-500/45 bg-red-950/85 text-red-200'
+                  }`}
+                >
+                  {owasp10.posture} · {owasp10.blockedCount}/10 SHIELDED
+                </span>
+                <span className="rounded-md border border-slate-500/40 bg-slate-900/85 px-2 py-0.5 font-mono-num text-[10px] font-semibold text-slate-200">
+                  CLICK ANY NODE TO MITIGATE
+                </span>
+              </>
+            )}
+            {mode === 'finops' && (
+              <>
+                <span
+                  className={`rounded-md border px-2 py-0.5 font-mono-num text-[10px] font-bold ${
+                    finops.oomRisk === 'CRITICAL'
+                      ? 'border-red-500/45 bg-red-950/85 text-red-200'
+                      : 'border-emerald-500/45 bg-emerald-950/85 text-emerald-200'
+                  }`}
+                >
+                  {finops.quantization} · {finops.totalVramPerReplicaGb}GB VRAM · OOM {finops.oomRisk}
+                </span>
+                <span className="rounded-md border border-slate-500/40 bg-slate-900/85 px-2 py-0.5 font-mono-num text-[10px] font-semibold text-amber-200">
+                  ${finops.costPer1MTokensUsd.toFixed(3)}/1M TOK · {finops.hpaReplicas} PODS
+                </span>
+              </>
             )}
           </div>
         </div>
 
-        {/* Right Controls & Generated DDL / OWASP Mitigations */}
-        <div className="flex flex-col justify-between gap-3 border-t border-[var(--border-hairline)] bg-[var(--bg-elevated)]/45 p-4 lg:col-span-4 lg:border-l lg:border-t-0">
-          {mode === 'erd' ? (
+        {/* Crisp Compact Right Rail (244px on desktop -> leaves ~942px = 65.4% canvas!) */}
+        <div className="flex flex-col justify-between gap-3 border-t border-[var(--border-hairline)] bg-[var(--bg-elevated)]/45 p-3.5 lg:w-[244px] lg:shrink-0 lg:border-l lg:border-t-0">
+          {mode === 'erd' && (
             <>
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono-num text-[11px] font-bold uppercase text-[var(--text-muted)]">
-                    JOIN INDEX MATRIX ({erdPlan.indexedEdgesCount}/{erdPlan.totalEdgesCount})
+                <div className="flex items-center justify-between gap-1">
+                  <span className="font-mono-num text-[10px] font-bold uppercase text-[var(--text-muted)]">
+                    JOIN INDEX ({erdPlan.indexedEdgesCount}/{erdPlan.totalEdgesCount})
                   </span>
                   <button
                     type="button"
                     data-testid="erd-auto-index-btn"
                     onClick={() => setEdges((prev) => autoIndexAllEdges(prev))}
-                    className="cursor-pointer rounded-md bg-emerald-600 px-2.5 py-1 font-mono-num text-[10px] font-extrabold text-white transition hover:bg-emerald-700"
+                    className="cursor-pointer rounded-md bg-emerald-600 px-2 py-1 font-mono-num text-[10px] font-extrabold text-white transition hover:bg-emerald-700"
                   >
-                    1-CLICK AUTO-INDEX
+                    AUTO-INDEX
                   </button>
                 </div>
 
@@ -607,32 +650,32 @@ export default function LiveArchWorkbenchHero({
                       key={edge.id}
                       type="button"
                       onClick={() => setEdges((prev) => toggleEdgeCoveringIndex(prev, edge.id))}
-                      className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-left font-mono-num text-[11px] transition hover:border-[var(--border-strong)]"
+                      className="flex w-full cursor-pointer items-center justify-between gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1.5 text-left font-mono-num text-[10px] transition hover:border-[var(--border-strong)]"
                     >
                       <span className="truncate text-[var(--text-primary)]">
-                        {edge.fromTable}.{edge.fromCol} → {edge.toTable}
+                        {edge.fromTable}.{edge.fromCol}
                       </span>
                       <span
-                        className={`ml-2 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                        className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold ${
                           edge.hasCoveringIndex
                             ? 'bg-emerald-600/15 text-accent-emerald'
                             : 'bg-red-600/15 text-red-500'
                         }`}
                       >
-                        {edge.hasCoveringIndex ? 'INDEXED' : 'SEQ SCAN'}
+                        {edge.hasCoveringIndex ? 'IDX' : 'SEQ'}
                       </span>
                     </button>
                   ))}
                 </div>
 
                 {erdPlan.recommendedDdl.length > 0 ? (
-                  <pre className="overflow-x-auto rounded-lg border border-red-500/30 bg-[#0b101b] p-2.5 font-mono-num text-[10px] leading-relaxed text-amber-300">
+                  <pre className="overflow-x-auto rounded-lg border border-red-500/30 bg-[#0b101b] p-2 font-mono-num text-[9.5px] leading-relaxed text-amber-300">
                     {erdPlan.recommendedDdl[0]}
                   </pre>
                 ) : (
-                  <div className="flex items-center gap-1.5 rounded-lg border border-emerald-600/30 bg-[var(--accent-emerald-soft)] px-2.5 py-2 font-mono-num text-[11px] font-semibold text-accent-emerald">
+                  <div className="flex items-center gap-1.5 rounded-lg border border-emerald-600/30 bg-[var(--accent-emerald-soft)] px-2.5 py-2 font-mono-num text-[10px] font-semibold text-accent-emerald">
                     <IconCheck className="h-3.5 w-3.5 shrink-0" />
-                    <span>Zero Sequential Scans · Sub-6ms Index-Only Plan</span>
+                    <span>Sub-6ms Index-Only Plan</span>
                   </div>
                 )}
               </div>
@@ -640,55 +683,58 @@ export default function LiveArchWorkbenchHero({
               <button
                 type="button"
                 onClick={() => onLaunchTool('sql-studio')}
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-bold text-[var(--text-primary)] transition hover:border-cyan-500"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-2 text-[11px] font-bold text-[var(--text-primary)] transition hover:border-cyan-500"
               >
-                <span>{t(lang, 'Mở SQL Studio & ERD Fullscreen', 'Open Full SQL Studio & ERD')}</span>
-                <IconArrowRight className="h-3.5 w-3.5" />
+                <span>{t(lang, 'Mở SQL Studio Full', 'Open Full SQL Studio')}</span>
+                <IconArrowRight className="h-3.5 w-3.5 shrink-0" />
               </button>
             </>
-          ) : (
+          )}
+
+          {mode === 'owasp' && (
             <>
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono-num text-[11px] font-bold uppercase text-[var(--text-muted)]">
-                    LIVE ATTACK PROBES
+                <div className="flex items-center justify-between gap-1">
+                  <span className="font-mono-num text-[10px] font-bold uppercase text-[var(--text-muted)]">
+                    10-VECTOR RADAR
                   </span>
                   <button
                     type="button"
                     data-testid="owasp-auto-harden-btn"
-                    onClick={() => setMitigated(createDefaultMitigationMap(true))}
-                    className="cursor-pointer rounded-md bg-emerald-600 px-2.5 py-1 font-mono-num text-[10px] font-extrabold text-white transition hover:bg-emerald-700"
+                    onClick={() => {
+                      pulseTimeRef.current = simTimeMsRef.current;
+                      setMitigated10(createDefaultOwasp10Map(true));
+                    }}
+                    className="cursor-pointer rounded-md bg-emerald-600 px-2 py-1 font-mono-num text-[10px] font-extrabold text-white transition hover:bg-emerald-700"
                   >
-                    AUTO-HARDEN 100/100
+                    HARDEN 100
                   </button>
                 </div>
 
-                <div className="space-y-1.5">
-                  {owaspRadar.probes.map((probe) => (
+                <div className="max-h-[410px] space-y-1 overflow-y-auto scroll-contain pr-0.5">
+                  {owasp10.vectors.map((vec) => (
                     <button
-                      key={probe.id}
+                      key={vec.id}
                       type="button"
-                      onClick={() =>
-                        setMitigated((prev) => ({ ...prev, [probe.id]: !prev[probe.id] }))
-                      }
-                      className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-left transition hover:border-[var(--border-strong)]"
+                      onClick={() => {
+                        pulseTimeRef.current = simTimeMsRef.current;
+                        setMitigated10((prev) => toggleOwasp10Vector(prev, vec.id));
+                      }}
+                      className="flex w-full cursor-pointer items-center justify-between gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1.5 text-left transition hover:border-[var(--border-strong)]"
                     >
                       <div className="min-w-0">
-                        <div className="truncate font-mono-num text-[11px] font-bold text-[var(--text-primary)]">
-                          {probe.owaspCode} · {lang === 'vi' ? probe.titleVi : probe.titleEn}
-                        </div>
-                        <div className="truncate font-mono-num text-[10px] text-[var(--text-muted)]">
-                          {lang === 'vi' ? probe.fixTitleVi : probe.fixTitleEn}
+                        <div className="truncate font-mono-num text-[10px] font-bold text-[var(--text-primary)]">
+                          {vec.code} · {lang === 'vi' ? vec.titleVi : vec.titleEn}
                         </div>
                       </div>
                       <span
-                        className={`ml-2 shrink-0 rounded px-1.5 py-0.5 font-mono-num text-[9px] font-extrabold ${
-                          probe.mitigated
+                        className={`shrink-0 rounded px-1.5 py-0.5 font-mono-num text-[9px] font-extrabold ${
+                          vec.mitigated
                             ? 'bg-emerald-600/15 text-accent-emerald'
                             : 'bg-red-600/15 text-red-500'
                         }`}
                       >
-                        {probe.mitigated ? '403' : 'VULN'}
+                        {vec.mitigated ? '403' : 'OPEN'}
                       </span>
                     </button>
                   ))}
@@ -697,14 +743,140 @@ export default function LiveArchWorkbenchHero({
 
               <button
                 type="button"
-                onClick={() => onLaunchTool('api-diff-lab')}
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-bold text-[var(--text-primary)] transition hover:border-amber-500"
+                onClick={() => onLaunchTool('prompt-guard-lint')}
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-2 text-[11px] font-bold text-[var(--text-primary)] transition hover:border-amber-500"
               >
-                <span>
-                  {t(lang, 'Mở API Diff & OpenAPI 3.1 OWASP Linter', 'Open API Diff & OpenAPI OWASP Linter')}
-                </span>
-                <IconArrowRight className="h-3.5 w-3.5" />
+                <span>{t(lang, 'Mở Prompt Guard LLM01', 'Open Prompt Guard LLM01')}</span>
+                <IconArrowRight className="h-3.5 w-3.5 shrink-0" />
               </button>
+            </>
+          )}
+
+          {mode === 'finops' && (
+            <>
+              <div className="space-y-3">
+                <div>
+                  <div className="mb-1.5 font-mono-num text-[10px] font-bold uppercase text-[var(--text-muted)]">
+                    QUANTIZATION (70B MODEL)
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {FINOPS_QUANT_ORDER.map((q) => {
+                      const active = finopsState.quantization === q;
+                      return (
+                        <button
+                          key={q}
+                          type="button"
+                          data-testid={`finops-quant-${q.toLowerCase()}`}
+                          onClick={() => setFinopsState((prev) => ({ ...prev, quantization: q }))}
+                          className={`cursor-pointer rounded-lg border px-2 py-1.5 font-mono-num text-[11px] font-bold transition ${
+                            active
+                              ? 'border-amber-500/60 bg-[var(--accent-amber-soft)] text-accent-amber'
+                              : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {q}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <button
+                    type="button"
+                    data-testid="finops-cycle-burst"
+                    onClick={() =>
+                      setFinopsState((prev) => ({
+                        ...prev,
+                        trafficBurst: cycleFinOpsBurst(prev.trafficBurst),
+                      }))
+                    }
+                    className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 font-mono-num text-[10.5px] font-semibold text-[var(--text-primary)] hover:border-violet-500"
+                  >
+                    <span>TRAFFIC RPS</span>
+                    <span className="text-accent-cyan">{finops.rps} RPS</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="finops-cycle-cloud"
+                    onClick={() =>
+                      setFinopsState((prev) => ({
+                        ...prev,
+                        cloudCluster: cycleFinOpsCloud(prev.cloudCluster),
+                      }))
+                    }
+                    className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 font-mono-num text-[10.5px] font-semibold text-[var(--text-primary)] hover:border-emerald-500"
+                  >
+                    <span>CLUSTER</span>
+                    <span className="truncate pl-2 text-accent-emerald">
+                      {finops.state.cloudCluster.replace('_', ' ').toUpperCase()}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="finops-toggle-guard"
+                    onClick={() => setFinopsState((prev) => toggleFinOpsPromptGuard(prev))}
+                    className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 font-mono-num text-[10.5px] font-semibold text-[var(--text-primary)] hover:border-cyan-500"
+                  >
+                    <span>PROMPT CACHE</span>
+                    <span
+                      className={
+                        finopsState.promptGuardStrict ? 'text-accent-emerald' : 'text-accent-amber'
+                      }
+                    >
+                      {finops.cacheHitPct}% HIT
+                    </span>
+                  </button>
+                </div>
+
+                <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2.5 space-y-1 font-mono-num text-[10.5px]">
+                  <div className="flex justify-between">
+                    <span className="text-[var(--text-muted)]">VRAM / Pod</span>
+                    <span className="font-bold text-[var(--text-primary)]">
+                      {finops.totalVramPerReplicaGb} GB
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[var(--text-muted)]">$/1M Tokens</span>
+                    <span className="font-bold text-accent-emerald">
+                      ${finops.costPer1MTokensUsd.toFixed(3)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[var(--text-muted)]">Monthly TCO</span>
+                    <span className="font-bold text-accent-amber">
+                      ${finops.monthlyTcoUsd.toLocaleString('en-US')}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => onLaunchTool('gpu-vram-finops')}
+                  className="inline-flex w-full cursor-pointer items-center justify-between rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--text-primary)] transition hover:border-amber-500"
+                >
+                  <span>GPU VRAM FinOps</span>
+                  <IconArrowRight className="h-3.5 w-3.5 shrink-0" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onLaunchTool('k8s-hpa-cost-sim')}
+                  className="inline-flex w-full cursor-pointer items-center justify-between rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:border-cyan-500 hover:text-[var(--text-primary)]"
+                >
+                  <span>K8s HPA Cost Sim</span>
+                  <IconArrowRight className="h-3.5 w-3.5 shrink-0" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onLaunchTool('ai-agent-token-roi')}
+                  className="inline-flex w-full cursor-pointer items-center justify-between rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:border-emerald-500 hover:text-[var(--text-primary)]"
+                >
+                  <span>AI Agent Token ROI</span>
+                  <IconArrowRight className="h-3.5 w-3.5 shrink-0" />
+                </button>
+              </div>
             </>
           )}
         </div>

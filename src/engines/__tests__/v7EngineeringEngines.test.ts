@@ -346,7 +346,9 @@ describe('v7.0 #34 OAuth 2.1 / OIDC PKCE & JWKS Security Lab Engine', () => {
     const ok = await verifyPkceChallenge(bundle.codeVerifier, bundle.codeChallenge);
     expect(ok.valid).toBe(true);
 
-    const bad = await verifyPkceChallenge(`${bundle.codeVerifier.slice(0, -1)}X`, bundle.codeChallenge);
+    const lastChar = bundle.codeVerifier.slice(-1);
+    const tamperedChar = lastChar === 'X' ? 'Y' : 'X';
+    const bad = await verifyPkceChallenge(`${bundle.codeVerifier.slice(0, -1)}${tamperedChar}`, bundle.codeChallenge);
     expect(bad.valid).toBe(false);
 
     const short = await verifyPkceChallenge('too-short', bundle.codeChallenge);

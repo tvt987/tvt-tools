@@ -1,0 +1,137 @@
+{
+  "version": "8.0.0",
+  "suite": "TVT Pro Tools v8.0 Cross-Engine Golden Vectors",
+  "vietQrPro": {
+    "crc16StandardCheck": {
+      "input": "123456789",
+      "poly": "0x1021",
+      "init": "0xFFFF",
+      "expectedHex": "29B1"
+    },
+    "dynamicTransfer": {
+      "bankBin": "970407",
+      "accountNumber": "19036888999011",
+      "accountName": "TRUONG VAN TINH",
+      "amount": 2500000,
+      "memo": "TVT STUDIO v8.0",
+      "expectedCurrencyTag": "5303704",
+      "expectedInitiationMethod": "12",
+      "expectedCountry": "VN"
+    },
+    "staticTransfer": {
+      "bankBin": "970436",
+      "accountNumber": "0071000888999",
+      "accountName": "TVT STUDIO",
+      "expectedInitiationMethod": "11"
+    }
+  },
+  "grossNetVn": {
+    "law2026Constants": {
+      "selfDeduction": 15500000,
+      "dependentDeduction": 6200000,
+      "bhxhBhytCap": 50600000,
+      "region1MinWage": 5310000,
+      "bracketCount": 5
+    },
+    "case40mOneDependentRegion1": {
+      "gross": 40000000,
+      "dependents": 1,
+      "region": 1,
+      "regime": "2026_LAW_109",
+      "expected": {
+        "bhxh": 3200000,
+        "bhyt": 600000,
+        "bhtn": 400000,
+        "totalInsurance": 4200000,
+        "incomeBeforeTax": 35800000,
+        "selfDeduction": 15500000,
+        "dependentDeduction": 6200000,
+        "taxableIncome": 14100000,
+        "totalPit": 910000,
+        "net": 34890000
+      }
+    },
+    "case120mDualCeilingRegion1": {
+      "gross": 120000000,
+      "dependents": 0,
+      "region": 1,
+      "regime": "2026_LAW_109",
+      "expected": {
+        "bhxh": 4048000,
+        "bhyt": 759000,
+        "bhtn": 1062000,
+        "totalInsurance": 5869000,
+        "incomeBeforeTax": 114131000,
+        "taxableIncome": 98631000
+      }
+    }
+  },
+  "cbamCarbonCalc": {
+    "euEts2026QuartersEur": {
+      "Q1_2026": 75.36,
+      "Q2_2026": 75.28,
+      "Q3_2026": 82.32
+    },
+    "defaultMarkupsPct": {
+      "verified_actual": 0,
+      "default_10": 10,
+      "default_20": 20,
+      "default_30": 30
+    },
+    "steelHrcQ3_2026": {
+      "cnCode": "7208",
+      "exportTonnes": 2500,
+      "fobValuePerTonneEur": 580,
+      "quarterId": "Q3_2026",
+      "reportingYear": 2026,
+      "reportingMode": "default_10",
+      "verifiedActualSee": 1.92,
+      "vnCarbonPriceEurPerTonne": 4.5,
+      "vnEtsCoveragePct": 100,
+      "expectedPhaseInPct": 2.5,
+      "expectedFreeAllocPct": 97.5,
+      "expectedEffectiveSeeDefault10": 2.431,
+      "expectedFreeAllocDeductionPerTonne": 1.33575
+    },
+    "omnibusExemptionUnder50t": {
+      "exportTonnes": 49,
+      "expectedEffectivePayableEur": 0
+    }
+  },
+  "liveArchBenchEngineV8": {
+    "erdDefaults": {
+      "tableCount": 5,
+      "edgeCount": 4,
+      "initialIndexedCount": 2,
+      "initialGrade": "B+ PARTIAL",
+      "initialLatencyMs": 70.8,
+      "optimizedGrade": "A+ INDEX-ONLY",
+      "optimizedLatencyMaxMs": 6.0,
+      "optimizedLatencyMs": 5.8
+    },
+    "owasp10Vectors": {
+      "vectorCount": 10,
+      "totalWeight": 100,
+      "defaultScore": 43,
+      "defaultBlockedCount": 4,
+      "defaultPosture": "CRITICAL EXPOSURE",
+      "hardenedScore": 100,
+      "hardenedBlockedCount": 10,
+      "hardenedPosture": "ZERO-TRUST 100/100"
+    },
+    "finopsDagInvariants": {
+      "quantOrder": ["FP16", "FP8", "INT4", "NVFP4"],
+      "burstOrder": ["steady", "peak", "flash_sale"],
+      "cloudOrder": ["aws_h100", "gcp_h200", "baremetal_b200"],
+      "expectedRpsByBurst": {
+        "steady": 45,
+        "peak": 140,
+        "flash_sale": 320
+      },
+      "fp16AwsH100PeakOomRisk": "CRITICAL",
+      "fp8AwsH100PeakOomRisk": "SAFE",
+      "promptGuardStrictCacheHitPct": 62,
+      "promptGuardBypassCacheHitPct": 12
+    }
+  }
+}
