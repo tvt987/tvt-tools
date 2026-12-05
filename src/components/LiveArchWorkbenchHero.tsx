@@ -87,6 +87,7 @@ export default function LiveArchWorkbenchHero({
   }));
   const [draggingId, setDraggingId] = useState<ErdTableId | null>(null);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+  const [selectedLabel, setSelectedLabel] = useState<string | null>(null);
   const [loopStatus, setLoopStatus] = useState<'running' | 'paused' | 'reduced'>(() =>
     getReducedMotionPreference() ? 'reduced' : 'running',
   );
@@ -163,7 +164,7 @@ export default function LiveArchWorkbenchHero({
     const fpsTracker = createFpsTracker(500);
 
     const renderFrame = (simMs: number) => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = isSwiftShader ? 1.0 : Math.min(window.devicePixelRatio || 1, 2);
       const cssW = canvas.clientWidth || 920;
       const cssH = canvas.clientHeight || 560;
       const targetW = Math.floor(cssW * dpr);
@@ -261,10 +262,11 @@ export default function LiveArchWorkbenchHero({
 
     const scheduleNext = () => {
       if (isSwiftShader) {
+        // Rule 9 & Rule 11: pace SwiftShader cleanly at 135ms so Chromium compositor always has idle slices
         yieldTimer = window.setTimeout(() => {
           yieldTimer = 0;
           rafId = window.requestAnimationFrame(tick);
-        }, 50);
+        }, 135);
       } else {
         rafId = window.requestAnimationFrame(tick);
       }
@@ -288,11 +290,11 @@ export default function LiveArchWorkbenchHero({
 
       const sampledFps = fpsTracker.sample(now);
       if (sampledFps !== null) {
-        // Real CPU frame timing around renderFrame + direct DOM ref update (0 setState in rAF!)
+        // Rule 3 & Rule 9: Clamp HUD FPS <= 60 + real CPU ms via direct DOM ref (0 setState in rAF!)
         const cpuFps = Math.max(1, Math.min(60, Math.round(1000 / Math.max(16.67, emaCpuMs))));
-        const reportedFps = Math.max(sampledFps, cpuFps);
+        const reportedFps = Math.min(60, Math.max(sampledFps, cpuFps));
         if (fpsTextRef.current) {
-          fpsTextRef.current.textContent = `${reportedFps} FPS`;
+          fpsTextRef.current.textContent = `${reportedFps} FPS · ${emaCpuMs.toFixed(1)}ms`;
         }
         if (window.__TVT_STAGE_METRICS__) {
           window.__TVT_STAGE_METRICS__.fpsRolling = reportedFps;
@@ -413,11 +415,14 @@ export default function LiveArchWorkbenchHero({
 
     if (hit.kind === 'erd') {
       setDraggingId(hit.id);
+      setSelectedLabel(`TABLE ${hit.tbl.name} · ${(hit.tbl.rows / 1000).toFixed(0)}k rows`);
       dragOffsetRef.current = { dx: hit.lx - hit.tbl.x, dy: hit.ly - hit.tbl.y };
     } else if (hit.kind === 'owasp') {
       pulseTimeRef.current = simTimeMsRef.current;
+      setSelectedLabel(`VECTOR ${hit.id.toUpperCase()}`);
       setMitigated10((prev) => toggleOwasp10Vector(prev, hit.id));
     } else if (hit.kind === 'finops') {
+      setSelectedLabel(`STAGE ${hit.id.toUpperCase()}`);
       if (hit.id === 'prompt-guard') {
         setFinopsState((prev) => toggleFinOpsPromptGuard(prev));
       } else if (hit.id === 'vllm-pool') {
@@ -443,7 +448,10 @@ export default function LiveArchWorkbenchHero({
     }
 
     const hit = hitTestCanvas(e.clientX, e.clientY);
-    setHoveredKey(hit ? `${hit.kind}:${hit.id}` : null);
+    const nextKey = hit ? `${hit.kind}:${hit.id}` : null;
+    if (nextKey !== hoveredKeyRef.current) {
+      setHoveredKey(nextKey);
+    }
   };
 
   const handlePointerUp = () => setDraggingId(null);
@@ -479,7 +487,7 @@ export default function LiveArchWorkbenchHero({
               aria-hidden="true"
             />
             {loopStatus === 'running' ? (
-              <span ref={fpsTextRef}>60 FPS</span>
+              <span ref={fpsTextRef}>60 FPS · 1.6ms</span>
             ) : loopStatus === 'reduced' ? (
               'STATIC'
             ) : (
@@ -488,10 +496,10 @@ export default function LiveArchWorkbenchHero({
           </span>
           <h2 className="font-display text-sm font-bold text-[var(--text-primary)]">
             {mode === 'erd'
-              ? t(lang, 'SQL ERD & Tối Ưu Chỉ Mục Join', 'SQL ERD & Live Index Optimizer')
+              ? t(lang, 'Bản Vẽ Schema · SQL ERD & Index', 'Structural Schema Blueprint · SQL ERD')
               : mode === 'owasp'
-                ? t(lang, 'Radar Bảo Mật OWASP 10-Vector', 'OWASP 10-Vector Threat Radar')
-                : t(lang, 'Đường Ống FinOps LLM & K8s HPA', 'LLM & K8s FinOps Pipeline DAG')}
+                ? t(lang, 'Mạng Entropy & Radar OWASP 10V', 'Cryptographic Entropy & OWASP 10V Lattice')
+                : t(lang, 'Luồng Dữ Liệu · FinOps LLM & K8s', 'Algorithmic Dataflow · LLM & K8s FinOps')}
           </h2>
         </div>
 
@@ -505,42 +513,51 @@ export default function LiveArchWorkbenchHero({
             role="tab"
             aria-selected={mode === 'erd'}
             data-testid="bench-mode-erd"
-            onClick={() => setMode('erd')}
+            onClick={() => {
+              setMode('erd');
+              setSelectedLabel(null);
+            }}
             className={`cursor-pointer rounded-lg px-2.5 py-1 font-mono-num text-[11px] font-bold transition ${
               mode === 'erd'
                 ? 'bg-[var(--bg-surface)] text-accent-cyan shadow-xs'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
-            SQL ERD
+            SCHEMA ERD
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={mode === 'owasp'}
             data-testid="bench-mode-owasp"
-            onClick={() => setMode('owasp')}
+            onClick={() => {
+              setMode('owasp');
+              setSelectedLabel(null);
+            }}
             className={`cursor-pointer rounded-lg px-2.5 py-1 font-mono-num text-[11px] font-bold transition ${
               mode === 'owasp'
                 ? 'bg-[var(--bg-surface)] text-accent-amber shadow-xs'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
-            OWASP 10V ({owasp10.securityScore})
+            ENTROPY 10V ({owasp10.securityScore})
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={mode === 'finops'}
             data-testid="bench-mode-finops"
-            onClick={() => setMode('finops')}
+            onClick={() => {
+              setMode('finops');
+              setSelectedLabel(null);
+            }}
             className={`cursor-pointer rounded-lg px-2.5 py-1 font-mono-num text-[11px] font-bold transition ${
               mode === 'finops'
                 ? 'bg-[var(--bg-surface)] text-accent-emerald shadow-xs'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
-            FINOPS DAG
+            DATAFLOW DAG
           </button>
         </div>
       </div>
@@ -622,11 +639,16 @@ export default function LiveArchWorkbenchHero({
                 </span>
               </>
             )}
+            {selectedLabel && (
+              <span className="rounded-md border border-cyan-500/45 bg-slate-900/90 px-2 py-0.5 font-mono-num text-[10px] font-bold text-cyan-200">
+                INSPECT: {selectedLabel}
+              </span>
+            )}
           </div>
         </div>
 
-        {/* Crisp Compact Right Rail (244px on desktop -> leaves ~942px = 65.4% canvas!) */}
-        <div className="flex flex-col justify-between gap-3 border-t border-[var(--border-hairline)] bg-[var(--bg-elevated)]/45 p-3.5 lg:w-[244px] lg:shrink-0 lg:border-l lg:border-t-0">
+        {/* Crisp Compact Right Rail (240px on desktop -> leaves ~940px = 65.3% canvas!) */}
+        <div className="flex flex-col justify-between gap-3 border-t border-[var(--border-hairline)] bg-[var(--bg-elevated)]/45 p-3.5 lg:w-[240px] lg:shrink-0 lg:border-l lg:border-t-0">
           {mode === 'erd' && (
             <>
               <div className="space-y-2.5">
@@ -669,7 +691,7 @@ export default function LiveArchWorkbenchHero({
                 </div>
 
                 {erdPlan.recommendedDdl.length > 0 ? (
-                  <pre className="overflow-x-auto rounded-lg border border-red-500/30 bg-[#0b101b] p-2 font-mono-num text-[9.5px] leading-relaxed text-amber-300">
+                  <pre className="whitespace-pre-wrap break-all rounded-lg border border-red-500/30 bg-[#0b101b] p-2 font-mono-num text-[9.5px] leading-relaxed text-amber-300">
                     {erdPlan.recommendedDdl[0]}
                   </pre>
                 ) : (
@@ -680,14 +702,25 @@ export default function LiveArchWorkbenchHero({
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={() => onLaunchTool('sql-studio')}
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-2 text-[11px] font-bold text-[var(--text-primary)] transition hover:border-cyan-500"
-              >
-                <span>{t(lang, 'Mở SQL Studio Full', 'Open Full SQL Studio')}</span>
-                <IconArrowRight className="h-3.5 w-3.5 shrink-0" />
-              </button>
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  data-testid="bench-launch-arch-auditor"
+                  onClick={() => onLaunchTool('arch-auditor')}
+                  className="inline-flex w-full cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-cyan-500/50 bg-[var(--accent-cyan-soft)] px-2.5 py-2 text-[11px] font-bold text-accent-cyan transition hover:border-cyan-400"
+                >
+                  <span>{t(lang, 'Mở #37 Arch Auditor', 'Open #37 Arch Auditor')}</span>
+                  <IconArrowRight className="h-3.5 w-3.5 shrink-0" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onLaunchTool('sql-studio')}
+                  className="inline-flex w-full cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-primary)] transition hover:border-cyan-500"
+                >
+                  <span>{t(lang, 'Mở SQL Studio Full', 'Open Full SQL Studio')}</span>
+                  <IconArrowRight className="h-3.5 w-3.5 shrink-0" />
+                </button>
+              </div>
             </>
           )}
 
@@ -723,8 +756,11 @@ export default function LiveArchWorkbenchHero({
                       className="flex w-full cursor-pointer items-center justify-between gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1.5 text-left transition hover:border-[var(--border-strong)]"
                     >
                       <div className="min-w-0">
-                        <div className="truncate font-mono-num text-[10px] font-bold text-[var(--text-primary)]">
-                          {vec.code} · {lang === 'vi' ? vec.titleVi : vec.titleEn}
+                        <div
+                          className="font-mono-num text-[10px] font-bold text-[var(--text-primary)] whitespace-nowrap"
+                          title={lang === 'vi' ? vec.titleVi : vec.titleEn}
+                        >
+                          {vec.shortLabel}
                         </div>
                       </div>
                       <span
@@ -808,8 +844,12 @@ export default function LiveArchWorkbenchHero({
                     className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 font-mono-num text-[10.5px] font-semibold text-[var(--text-primary)] hover:border-emerald-500"
                   >
                     <span>CLUSTER</span>
-                    <span className="truncate pl-2 text-accent-emerald">
-                      {finops.state.cloudCluster.replace('_', ' ').toUpperCase()}
+                    <span className="pl-2 text-accent-emerald whitespace-nowrap">
+                      {finops.state.cloudCluster === 'aws_h100'
+                        ? 'AWS H100'
+                        : finops.state.cloudCluster === 'gcp_h200'
+                          ? 'GCP H200'
+                          : 'B200 METAL'}
                     </span>
                   </button>
                   <button

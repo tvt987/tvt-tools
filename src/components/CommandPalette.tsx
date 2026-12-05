@@ -90,12 +90,12 @@ export function CommandPalette({
     const sysEntries: ExecutablePaletteEntry[] = [
       {
         id: 'sys-overview',
-        label: t(lang, 'Tổng quan Bộ Công Cụ (36 Engines)', 'Suite Overview Hub (36 Engines)'),
+        label: t(lang, 'Tổng quan Bộ Công Cụ (37 Engines)', 'Suite Overview Hub (37 Engines)'),
         hint: '#/',
         group: t(lang, 'Hệ thống', 'Workspace'),
         badges: ['HUB'],
         keywords: ['overview', 'hub', 'home', 'dashboard', 'tong quan'],
-        searchFields: ['overview', 'hub', 'home', 'dashboard', 'tong quan', '36 engines'],
+        searchFields: ['overview', 'hub', 'home', 'dashboard', 'tong quan', '37 engines'],
         action: () => {
           onGoHome();
           onClose();
@@ -203,7 +203,7 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[8vh] sm:pt-[10vh] px-3 sm:px-4 bg-black/65 backdrop-blur-sm no-print"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[8vh] sm:pt-[10vh] px-3 sm:px-4 bg-[#090b10]/82 no-print"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -225,8 +225,8 @@ export function CommandPalette({
             data-testid="command-palette-input"
             placeholder={t(
               lang,
-              'Tìm mờ 36 công cụ (VD: openapi, k8s, mermaid, pkce, @eng, @biz, #owasp)...',
-              'Fuzzy search 36 engines (e.g. openapi, k8s, mermaid, pkce, @eng, @biz, #owasp)...',
+              'Tìm mờ 37 công cụ (VD: auditor, openapi, k8s, mermaid, pkce, @eng, @biz, #owasp)...',
+              'Fuzzy search 37 engines (e.g. auditor, openapi, k8s, mermaid, pkce, @eng, @biz, #owasp)...',
             )}
             className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />

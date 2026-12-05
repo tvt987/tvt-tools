@@ -1,6 +1,6 @@
-# TVT Pro Tools Suite v7.0
+# TVT Pro Tools Suite v8.0
 
-Flagship 100% browser-local business & software engineering precision suite by **Truong Van Tinh (TVT Studio)** — **36 Free Pro Client-Side Engines** (**20 Engineering + 16 Business**), featuring **60 FPS Butter-Smooth** battery-aware canvas rendering (`visibilitychange` + `IntersectionObserver` + `prefers-reduced-motion`), **Pinned Favorites & Recent 5 Tools**, upgraded **Fuzzy Category/Tag `Ctrl+K` Command Palette**, lazy `React.lazy` per-tool code-splitting (`< 76 kB` initial entry JS), strict OWASP Content-Security-Policy, zero UI emojis, zero `innerHTML`/`eval`, full bilingual `VI / EN`, Obsidian Dark / Swiss Daylight Light themes, and zero server uploads.
+Flagship 100% browser-local business & software engineering precision suite by **Truong Van Tinh (TVT Studio)** — **37 Free Pro Client-Side Engines** (**21 Engineering + 16 Business**), featuring a **3-Mode Pure WebGL2 + HiDPI Canvas2D Workbench Stage** (Structural Schema Blueprint, Cryptographic Entropy & OWASP 10V Lattice, Algorithmic Dataflow FinOps DAG), **Pro Tool #37 SQL DDL + OpenAPI 3.1 Structural Architecture Auditor** with bit-exact **SplitMix32** cross-runtime parity, **Pinned Favorites & Recent 5 Tools**, upgraded **Fuzzy Category/Tag `Ctrl+K` Command Palette**, lazy `React.lazy` per-tool code-splitting (`<= 42 kB` initial entry JS, `<= 4` T=0 JS chunks), strict OWASP Content-Security-Policy, zero UI emojis, zero `innerHTML`/`eval`, zero `backdrop-blur`, `preserveDrawingBuffer: false`, full bilingual `VI / EN`, Obsidian Dark / Swiss Daylight Light themes, and zero server uploads.
 
 **Live App:** [https://tvt987.github.io/tvt-tools/](https://tvt987.github.io/tvt-tools/)
 
@@ -8,7 +8,7 @@ Flagship 100% browser-local business & software engineering precision suite by *
 
 ```text
 +-------------------------------------------------------------------+
-|  Hub Shell, Shareable Hash Router & Shortcuts (index.js < 76 kB)  |
+|  Hub Shell, Shareable Hash Router & Shortcuts (index.js <= 42 kB) |
 |  - Canonical #/<slug>?preset=&tab= + Legacy #/tool/<slug> aliases |
 |  - Swiss Daylight Light (#F8F7F4) / Obsidian Dark (#090B10)       |
 |  - Full Bilingual VI / EN & Strict OWASP CSP + Referrer-Policy    |
@@ -17,20 +17,20 @@ Flagship 100% browser-local business & software engineering precision suite by *
       +---------------+------------------+--------------------+
       v                                  v                    v
 +-------------------+          +-------------------+  +---------------+
-| 36 Lazy Tool UIs  |          | CommandPalette &  |  | QrCodeSvg.js  |
-| + 60fps Workbench |          | ShortcutsModal    |  | + qrcode.js   |
+| 37 Lazy Tool UIs  |          | CommandPalette &  |  | QrCodeSvg.js  |
+| + WebGL2/2D Stage |          | ShortcutsModal    |  | + qrcode.js   |
 +---------+---------+          +-------------------+  +---------------+
           |
           v
 +-------------------------------------------------------------------+
 |  Pure Deterministic Engine Layer (0 DOM deps · Per-Tool Chunks)   |
-|  400+ Vitest Unit & Security Guard Tests · 100% Local Execution   |
+|  454 Vitest Unit & Security Guard Tests · 100% Local Execution    |
 +-------------------------------------------------------------------+
 ```
 
-## 36 Free Pro Precision Engines
+## 37 Free Pro Precision Engines
 
-### Engineering & Dev (20 Engines)
+### Engineering & Dev (21 Engines)
 7. **Schema Forge & JSONPath (`#/schema-forge`)** — Recursive JSON type inference generating TypeScript interfaces, C# .NET 10 sealed records, Python Pydantic v2 models, Zod schemas, plus live JSONPath evaluator.
 8. **JWT HS256 & Web Crypto Lab (`#/crypto-lab`)** — Real `SubtleCrypto` HS256 JWT signer/verifier, SHA-256/512, HMAC-SHA256, RFC 9562 sortable UUID v7/v4, Base64URL codec, and password entropy analyzer.
 9. **Visual Regex & ReDoS Guard (`#/regex-lab`)** — Safe JSX match highlighting, capture group table, live replace preview, static ReDoS catastrophic-backtracking detector, and 12 VN/Dev presets.
@@ -51,6 +51,7 @@ Flagship 100% browser-local business & software engineering precision suite by *
 32. **Kubernetes HPA / VPA Right-Sizing & OOMKill Simulator (`#/k8s-hpa-cost-sim`)** — 60-minute RPS burst simulator with pod cold-start lag, CPU throttling, memory leak OOMKill cascades, VPA right-sizing recommendations, AWS EKS / GKE node bin-packing cost, and `autoscaling/v2` YAML export.
 33. **Zero-Server Interactive Architecture Diagrammer (`#/mermaid-arch-studio`)** — Pure local DSL parser (0 external CDN) turning Flowchart, Sequence, C4 Container, and ERD specs into crisp Dark/Light interactive SVG diagrams with 1-click `.svg` download.
 34. **OAuth 2.1 / OIDC PKCE & JWKS Security Lab (`#/jwt-oauth-pkce-lab`)** — Real WebCrypto SHA-256 `S256` PKCE `code_verifier -> code_challenge` generator/verifier, interactive Authorization Code + PKCE attack-defense simulator, and OIDC Discovery / RFC 7638 JWKS thumbprint auditor.
+37. **SQL DDL + OpenAPI 3.1 Structural Architecture Auditor (`#/arch-auditor`)** — Deterministic quote-aware SQL DDL & OpenAPI 3.1 AST auditor detecting unindexed foreign keys, hot-contention tables lacking optimistic concurrency tokens (`row_version`/`etag`), unpaginated collection GETs, and non-idempotent POSTs, emitting runnable `CREATE INDEX CONCURRENTLY` scripts, Redis Lua / `HTTP 409 Conflict` advisories, Cloud FinOps `$/mo` & person-days estimates, and bit-exact `SplitMix32` Markdown/JSON exports.
 
 ### Business & Finance (16 Engines)
 1. **VietQR EMVCo Pro & Standee (`#/vietqr-pro`)** — Pure EMVCo TLV + CRC16-CCITT-FALSE payload builder, nested TLV tag inspector, live preview, printable A4 standee, and Batch CSV generator.
@@ -72,7 +73,7 @@ Flagship 100% browser-local business & software engineering precision suite by *
 
 ## Stack, Security & Verification
 
-- **Frontend:** React 19 + TypeScript (strict) + Vite 6 (`React.lazy` per-tool chunking, `< 76 kB` entry JS) + Tailwind CSS v4 (`@tailwindcss/vite`)
+- **Frontend:** React 19 + TypeScript (strict) + Vite 6 (`React.lazy` per-tool chunking, `<= 42 kB` entry JS, `<= 4` T=0 JS chunks) + Tailwind CSS v4 (`@tailwindcss/vite`)
 - **Security:** Strict OWASP `Content-Security-Policy` (`script-src 'self'`, `object-src 'none'`, `form-action 'self'`, zero `unsafe-eval`) + `Referrer-Policy`, `0` `dangerouslySetInnerHTML`/`innerHTML`/`eval`, `0` UI emojis, 100% browser-local execution (0 KB uploaded)
 - **UX:** Bilingual `VI / EN`, Obsidian Dark / Swiss Daylight Light themes, lazy-loaded `Ctrl+K` Command Palette & `?` Keyboard Shortcuts overlay, shareable URL presets, responsive `0px` horizontal overflow (`390px` mobile to `1440px+` desktop)
 

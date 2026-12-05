@@ -133,5 +133,29 @@
       "promptGuardStrictCacheHitPct": 62,
       "promptGuardBypassCacheHitPct": 12
     }
+  },
+  "splitMix32": {
+    "seed42Batch1000": {
+      "seed": 42,
+      "count": 1000,
+      "first5Uint32": [939911724, 3948730756, 321366731, 3317318717, 527392959],
+      "last5Uint32": [391956971, 269045359, 1017723843, 740146186, 818292987],
+      "checksumXor": 313784486
+    },
+    "seed2026Batch1000": {
+      "seed": 2026,
+      "count": 1000,
+      "first5Uint32": [3705979955, 956177921, 506830889, 917415618, 998817322],
+      "last5Uint32": [288438232, 3347530558, 4041969279, 1456642342, 1982633141],
+      "checksumXor": 3550239780
+    }
+  },
+  "structuralArchAuditor": {
+    "voucherLedgerTargetRps": 5000,
+    "voucherLedgerExpectedTables": 4,
+    "voucherLedgerExpectedUnindexedFks": 3,
+    "voucherLedgerExpectedHotLocks": 3,
+    "voucherLedgerExpectedEndpoints": 6,
+    "voucherLedgerExpectedRedisTier": "Redis-HA-2GB"
   }
 }

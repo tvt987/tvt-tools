@@ -14,7 +14,7 @@ const SHORTCUTS: readonly ShortcutRow[] = [
   {
     keys: ['Ctrl', 'K'],
     labelVi: 'Mở Bảng Lệnh Nhanh (Fuzzy + Danh mục/Thẻ)',
-    labelEn: 'Instant Fuzzy Command Palette (36 Tools)',
+    labelEn: 'Instant Fuzzy Command Palette (37 Tools)',
     noteVi: 'Lọc mờ theo danh mục/thẻ (@eng, @biz, #owasp), dùng ↑↓/Tab/Enter (Cmd+K trên macOS)',
     noteEn: 'Fuzzy category/tag filter (@eng, @biz, #owasp) with ↑↓/Tab/Enter (Cmd+K on macOS)',
   },
@@ -22,7 +22,7 @@ const SHORTCUTS: readonly ShortcutRow[] = [
     keys: ['Esc'],
     labelVi: 'Đóng hộp thoại / Về Trang Tổng Quan',
     labelEn: 'Close Modal / Return to Overview Hub',
-    noteVi: 'Đóng overlay đang mở hoặc quay về Hub 36 công cụ khi không nhập liệu',
+    noteVi: 'Đóng overlay đang mở hoặc quay về Hub 37 công cụ khi không nhập liệu',
     noteEn: 'Dismiss active overlay, or navigate home from any tool workbench',
   },
   {
@@ -74,7 +74,7 @@ export function ShortcutsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs no-print"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#090b10]/80 no-print"
       onClick={onClose}
       role="dialog"
       aria-modal="true"

@@ -85,6 +85,33 @@ function drawElevationShadow(
   ctx.fill();
 }
 
+function drawHoverReadout(
+  ctx: CanvasRenderingContext2D,
+  cssW: number,
+  y: number,
+  text: string,
+  accent: string,
+  isDark: boolean,
+): void {
+  if (cssW < 420) return;
+  ctx.font = '700 10px "JetBrains Mono", monospace';
+  const maxW = cssW - 44;
+  const textW = Math.min(maxW - 20, ctx.measureText(text).width);
+  const pillW = Math.min(maxW, textW + 24);
+  const x = cssW - pillW - 14;
+
+  ctx.fillStyle = isDark ? 'rgba(11,18,32,0.94)' : 'rgba(248,250,252,0.96)';
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 1.25;
+  ctx.beginPath();
+  ctx.roundRect(x, y, pillW, 22, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = isDark ? '#e2e8f0' : '#0f172a';
+  ctx.fillText(text, x + 12, y + 14.5, pillW - 22);
+}
+
 export function paintErdCanvas(
   ctx: CanvasRenderingContext2D,
   cssW: number,
@@ -258,6 +285,20 @@ export function paintErdCanvas(
     );
     ctx.textAlign = 'left';
   }
+
+  if (hoveredKey?.startsWith('erd:')) {
+    const tbl = tMap.get(hoveredKey.slice(4) as ErdTableNode['id']);
+    if (tbl) {
+      drawHoverReadout(
+        ctx,
+        cssW,
+        12,
+        `INSPECT ${tbl.name} · ${tbl.rows.toLocaleString('en-US')} rows · ${tbl.columns.length} cols`,
+        tbl.accent,
+        isDark,
+      );
+    }
+  }
 }
 
 export function paintOwasp10Canvas(
@@ -272,6 +313,60 @@ export function paintOwasp10Canvas(
 ): void {
   const { compact, cx, cy, maxR, labelOffsetX, labelOffsetY } = getOwaspRadarGeometry(cssW, cssH);
   const fullZeroTrust = radar.securityScore === 100;
+
+  // Deterministic SplitMix32 Cryptographic Entropy Lattice perimeter (zero heap alloc)
+  if (!compact) {
+    let smState = 0x2026_0800 >>> 0;
+    const latticeCount = 24;
+    const pts: Array<[number, number, number]> = [];
+    for (let i = 0; i < latticeCount; i += 1) {
+      smState = (smState + 0x9e3779b9) >>> 0;
+      let z = smState;
+      z = Math.imul(z ^ (z >>> 16), 0x85ebca6b) >>> 0;
+      z = Math.imul(z ^ (z >>> 13), 0xc2b2ae35) >>> 0;
+      const u = (z ^ (z >>> 16)) >>> 0;
+      const frac = u / 4294967296;
+      const ang = (i / latticeCount) * Math.PI * 2 + simMs * 0.00008;
+      const rad = maxR * (1.28 + (frac - 0.5) * 0.24);
+      const lx = cx + Math.cos(ang) * rad * 1.18;
+      const ly = cy + Math.sin(ang) * rad * 0.88;
+      pts.push([lx, ly, u & 0xff]);
+    }
+    ctx.strokeStyle = fullZeroTrust
+      ? isDark
+        ? 'rgba(52,211,153,0.16)'
+        : 'rgba(4,120,87,0.12)'
+      : isDark
+        ? 'rgba(245,158,11,0.15)'
+        : 'rgba(180,83,9,0.12)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i < pts.length; i += 1) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      const c = pts[(i + 5) % pts.length];
+      ctx.moveTo(a[0], a[1]);
+      ctx.lineTo(b[0], b[1]);
+      if (i % 3 === 0) {
+        ctx.moveTo(a[0], a[1]);
+        ctx.lineTo(c[0], c[1]);
+      }
+    }
+    ctx.stroke();
+
+    ctx.font = '600 8.5px "JetBrains Mono", monospace';
+    for (let i = 0; i < pts.length; i += 2) {
+      const [lx, ly, byteVal] = pts[i];
+      ctx.beginPath();
+      ctx.arc(lx, ly, 2.4, 0, Math.PI * 2);
+      ctx.fillStyle = fullZeroTrust ? 'rgba(52,211,153,0.62)' : 'rgba(245,158,11,0.58)';
+      ctx.fill();
+      if (i % 4 === 0 && lx > 24 && lx < cssW - 44 && ly > 44 && ly < cssH - 54) {
+        ctx.fillStyle = isDark ? 'rgba(148,163,184,0.48)' : 'rgba(71,85,105,0.52)';
+        ctx.fillText(`0x${byteVal.toString(16).toUpperCase().padStart(2, '0')}`, lx + 5, ly + 3);
+      }
+    }
+  }
 
   for (let r = 1; r <= 4; r += 1) {
     ctx.beginPath();
@@ -431,6 +526,20 @@ export function paintOwasp10Canvas(
     24,
     barY + 18,
   );
+
+  if (hoveredKey?.startsWith('owasp:')) {
+    const vec = radar.vectors.find((v) => v.id === hoveredKey.slice(6));
+    if (vec) {
+      drawHoverReadout(
+        ctx,
+        cssW,
+        12,
+        `${vec.code} (${vec.weight}pts) · ${vec.mitigated ? 'SHIELDED' : 'OPEN'} · ${vec.fixEn}`,
+        vec.mitigated ? '#10b981' : '#f59e0b',
+        isDark,
+      );
+    }
+  }
 }
 
 export function paintFinOpsDagCanvas(
@@ -651,5 +760,19 @@ export function paintFinOpsDagCanvas(
       ribY + 22,
     );
     ctx.textAlign = 'left';
+  }
+
+  if (hoveredKey?.startsWith('finops:')) {
+    const stage = data.stages.find((s) => s.id === hoveredKey.slice(7));
+    if (stage) {
+      drawHoverReadout(
+        ctx,
+        cssW,
+        12,
+        `${stage.index} ${stage.titleEn}: ${stage.primaryMetric} · ${stage.actionHintEn}`,
+        stage.accent,
+        isDark,
+      );
+    }
   }
 }

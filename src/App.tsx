@@ -84,6 +84,7 @@ const MermaidArchStudioTool = lazy(() => import('./tools/MermaidArchStudioTool')
 const JwtOauthPkceLabTool = lazy(() => import('./tools/JwtOauthPkceLabTool').then((m) => ({ default: m.JwtOauthPkceLabTool })));
 const B2bContractRoiTool = lazy(() => import('./tools/B2bContractRoiTool').then((m) => ({ default: m.B2bContractRoiTool })));
 const AiAgentTokenRoiTool = lazy(() => import('./tools/AiAgentTokenRoiTool').then((m) => ({ default: m.AiAgentTokenRoiTool })));
+const StructuralArchAuditorTool = lazy(() => import('./tools/StructuralArchAuditorTool').then((m) => ({ default: m.StructuralArchAuditorTool })));
 
 const CLS_UTIL_BTN =
   'rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] transition-colors cursor-pointer';
@@ -351,6 +352,7 @@ export function App() {
       case 'jwt-oauth-pkce-lab': return <JwtOauthPkceLabTool lang={lang} />;
       case 'b2b-contract-roi': return <B2bContractRoiTool lang={lang} />;
       case 'ai-agent-token-roi': return <AiAgentTokenRoiTool lang={lang} />;
+      case 'arch-auditor': return <StructuralArchAuditorTool {...rp} />;
       default: return null;
     }
   };
@@ -369,9 +371,9 @@ export function App() {
           active ? accentCls : CLS_NAV_IDLE
         }`}
       >
-        <ToolIcon slug={tool.slug} className={`${mode === 'cat' ? 'w-4 h-4' : 'w-3.5 h-3.5'} shrink-0 ${iconColor}`} />
-        <span className="text-xs truncate flex-1">{lang === 'vi' ? tool.nameVi : tool.nameEn}</span>
-        {mode !== 'pin' && <span className="font-mono-num text-[10px] text-[var(--text-muted)]">{tool.index}</span>}
+        <ToolIcon slug={tool.slug} className={`${mode === 'cat' ? 'w-3.5 h-3.5' : 'w-3.5 h-3.5'} shrink-0 ${iconColor}`} />
+        <span className="text-[11.5px] whitespace-nowrap flex-1">{lang === 'vi' ? tool.navVi : tool.navEn}</span>
+        {mode !== 'pin' && <span className="font-mono-num text-[10px] text-[var(--text-muted)] shrink-0">{tool.index}</span>}
       </button>
     );
     if (mode !== 'pin') return <div key={`${mode}-${tool.slug}`}>{rowBtn}</div>;
@@ -433,7 +435,7 @@ export function App() {
             <div className="font-display text-sm font-bold tracking-tight text-[var(--text-primary)] leading-none">
               TVT PRO TOOLS
             </div>
-            <div className="font-mono-num text-[10px] text-[var(--text-muted)] mt-0.5">36 ENGINES · v8.0</div>
+            <div className="font-mono-num text-[10px] text-[var(--text-muted)] mt-0.5">37 ENGINES · v8.0</div>
           </div>
         </button>
         {isMobile && (
@@ -448,19 +450,19 @@ export function App() {
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto scroll-contain px-3 py-3 space-y-5" aria-label="Tool Suite Navigation">
+      <nav className="flex-1 overflow-y-auto scroll-contain px-2.5 py-3 space-y-5" aria-label="Tool Suite Navigation">
         <div>
           <button
             type="button"
             onClick={navigateHome}
-            className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+            className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
               activeSlug === null
                 ? 'bg-[var(--accent-amber-soft)] text-accent-amber border border-amber-700/30 dark:border-amber-500/30'
                 : CLS_NAV_IDLE
             }`}
           >
             <IconGrid className="w-4 h-4 shrink-0" />
-            <span>{t(lang, 'Tổng Quan Bộ 36 Công Cụ', 'Suite Overview Hub (36)')}</span>
+            <span className="whitespace-nowrap">{t(lang, 'Tổng Quan 37 Công Cụ', 'Suite Overview (37)')}</span>
           </button>
         </div>
 
@@ -518,13 +520,13 @@ export function App() {
 
   return (
     <div className="min-h-screen flex bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      <aside className="hidden lg:flex lg:w-[220px] lg:shrink-0 lg:flex-col surface-panel border-y-0 border-l-0 sticky top-0 h-screen no-print">
+      <aside className="hidden lg:flex lg:w-[232px] lg:shrink-0 lg:flex-col surface-panel border-y-0 border-l-0 sticky top-0 h-screen no-print">
         {renderSidebar(false)}
       </aside>
 
       {mobileNavOpen && (
         <div className="fixed inset-0 z-40 lg:hidden flex no-print">
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" onClick={() => setMobileNavOpen(false)} />
+          <div className="fixed inset-0 bg-[#090b10]/80" onClick={() => setMobileNavOpen(false)} />
           <aside className="relative z-10 w-[280px] max-w-[85vw] h-full surface-panel shadow-2xl">
             {renderSidebar(true)}
           </aside>
@@ -607,7 +609,7 @@ export function App() {
               aria-label="Open Command Palette"
             >
               <IconSearch className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{t(lang, 'Tìm nhanh...', 'Quick Jump...')}</span>
+              <span className="hidden sm:inline">{t(lang, 'Tìm nhanh', 'Quick Jump')}</span>
               <kbd className="hidden sm:inline font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-muted)]">
                 Ctrl K
               </kbd>
@@ -662,25 +664,33 @@ export function App() {
                   <span className="inline-flex items-center px-2 py-0.5 rounded-md border border-amber-700/30 dark:border-amber-500/35 bg-[var(--accent-amber-soft)] font-mono-num text-[10.5px] font-extrabold text-accent-amber uppercase tracking-wider shrink-0">
                     TVT PRO TOOLS v8.0
                   </span>
-                  <h1 className="font-display text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)] truncate">
+                  <h1 className="font-display text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)]">
                     {t(
                       lang,
-                      '36 Công Cụ Kỹ Thuật & Kinh Doanh Zero-Server',
-                      '36 Local Client-Side Engineering & Business Engines',
+                      '37 Công Cụ Kỹ Thuật & Kinh Doanh Zero-Server',
+                      '37 Local Client-Side Engineering & Business Engines',
                     )}
                   </h1>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0 font-mono-num text-[11px]">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0 lg:shrink-0 font-mono-num text-[11px]">
                   <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 px-2 py-1 font-semibold text-accent-amber">
-                    36 {t(lang, 'Local Engines', 'Local Engines')}
+                    37 Local Engines
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-md border border-emerald-600/30 bg-[var(--accent-emerald-soft)] px-2 py-1 font-semibold text-accent-emerald">
-                    0 KB {t(lang, 'Cloud', 'Cloud')}
+                    0 KB Cloud
                   </span>
                   <span className="hidden xl:inline-flex items-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 px-2 py-1 text-[var(--text-secondary)]">
-                    20 Eng · 16 Biz
+                    21 Eng · 16 Biz
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => navigateToTool('arch-auditor')}
+                    data-testid="launch-tool-37-pill"
+                    className="inline-flex items-center gap-1 rounded-md border border-cyan-500/40 bg-[var(--accent-cyan-soft)] px-2 py-1 font-bold text-accent-cyan hover:border-cyan-400 transition-colors cursor-pointer"
+                  >
+                    #37 Arch Auditor
+                  </button>
                   <button
                     type="button"
                     onClick={() => setPaletteOpen(true)}
@@ -730,7 +740,7 @@ export function App() {
                     type="text"
                     value={hubSearch}
                     onChange={(e) => setHubSearch(e.target.value)}
-                    placeholder={t(lang, 'Lọc 36 công cụ (openapi, k8s, mermaid, pkce, sow, vllm)...', 'Filter 36 engines (openapi, k8s, mermaid, pkce, sow, vllm)...')}
+                    placeholder={t(lang, 'Lọc 37 công cụ (auditor, openapi, k8s, mermaid, pkce, vllm)...', 'Filter 37 engines (auditor, openapi, k8s, mermaid, pkce, vllm)...')}
                     className="input-pro w-full rounded-lg pl-9 pr-3 py-2 text-xs"
                   />
                 </div>

@@ -35,9 +35,19 @@ void main() {
   vec2 aspect = vec2(uRes.x / max(uRes.y, 1.0), 1.0);
   vec2 centered = (vUv - 0.5) * aspect;
   float dist = length(centered);
+  float angle = atan(centered.y, centered.x);
 
-  vec3 darkBase = vec3(0.039, 0.055, 0.095);
-  vec3 lightBase = vec3(0.965, 0.972, 0.985);
+  // Distinct per-mode studio atmosphere so mode switching delivers rich architectural contrast
+  vec3 darkErd = vec3(0.035, 0.056, 0.102);
+  vec3 darkEntropy = vec3(0.068, 0.044, 0.072);
+  vec3 darkDataflow = vec3(0.032, 0.068, 0.076);
+  vec3 darkBase = uMode < 0.5 ? darkErd : (uMode < 1.5 ? darkEntropy : darkDataflow);
+
+  vec3 lightErd = vec3(0.958, 0.972, 0.990);
+  vec3 lightEntropy = vec3(0.986, 0.968, 0.958);
+  vec3 lightDataflow = vec3(0.954, 0.982, 0.974);
+  vec3 lightBase = uMode < 0.5 ? lightErd : (uMode < 1.5 ? lightEntropy : lightDataflow);
+
   vec3 baseCol = mix(lightBase, darkBase, uDark);
 
   vec3 accentA = vec3(0.024, 0.714, 0.831);
@@ -54,20 +64,35 @@ void main() {
   vec2 majorCell = abs(fract(px / 128.0 - 0.5) - 0.5) / max(fwidth(px / 128.0), vec2(0.001));
   float majorLine = 1.0 - min(min(majorCell.x, majorCell.y), 1.0);
 
+  // Mode-specific geometric field modulation (blueprint diagonal / radial lattice / dataflow waves)
+  float fieldPattern = 0.0;
+  if (uMode < 0.5) {
+    float diag = sin((centered.x + centered.y) * 26.0 - uTime * 0.65);
+    fieldPattern = smoothstep(0.92, 1.0, abs(diag)) * 0.14;
+  } else if (uMode < 1.5) {
+    float rings = abs(sin(dist * 28.0 - uTime * 1.15));
+    float spokes = abs(sin(angle * 10.0));
+    fieldPattern = (smoothstep(0.92, 1.0, rings) * 0.18 + smoothstep(0.96, 1.0, spokes) * 0.08) * exp(-dist * 1.4);
+  } else {
+    float wave = sin(centered.x * 16.0 - uTime * 1.6 + sin(centered.y * 8.0) * 1.2);
+    fieldPattern = (0.5 + 0.5 * wave) * exp(-abs(centered.y) * 2.8) * 0.16;
+  }
+
   float pulse = 0.5 + 0.5 * sin(uTime * 0.9 - dist * 5.2);
-  float glow = exp(-dist * 2.1) * (0.14 + 0.05 * pulse);
+  float glow = exp(-dist * 1.95) * (0.16 + 0.05 * pulse);
   vec3 gridCol = mix(vec3(0.08, 0.12, 0.22), vec3(0.55, 0.70, 0.88), uDark);
   float minorAlpha = mix(0.055, 0.085, uDark);
-  float majorAlpha = mix(0.10, 0.16, uDark);
+  float majorAlpha = mix(0.11, 0.17, uDark);
 
   vec3 col = baseCol;
-  col = mix(col, col + modeTint * (0.18 + 0.10 * lutVal.r), glow * mix(0.55, 1.0, uDark));
+  col = mix(col, col + modeTint * (0.20 + 0.10 * lutVal.r), glow * mix(0.55, 1.0, uDark));
+  col += modeTint * fieldPattern * mix(0.28, 0.75, uDark);
   col = mix(col, gridCol, minorLine * minorAlpha);
-  col = mix(col, mix(gridCol, modeTint, 0.35), majorLine * majorAlpha);
-  col += (grain - 0.5) * mix(0.012, 0.022, uDark);
+  col = mix(col, mix(gridCol, modeTint, 0.38), majorLine * majorAlpha);
+  col += (grain - 0.5) * mix(0.012, 0.020, uDark);
 
-  float vig = smoothstep(1.18, 0.32, dist);
-  col *= mix(0.95, 1.0, vig);
+  float vig = smoothstep(1.22, 0.30, dist);
+  col *= mix(0.94, 1.0, vig);
 
   fragColor = vec4(col, 1.0);
 }`;
@@ -101,12 +126,13 @@ function createProceduralTexture(
 
 export function initWebGlAmbientUnderlay(canvas: HTMLCanvasElement): WebGlAmbientHandle | null {
   try {
+    // Rule 10: ALWAYS preserveDrawingBuffer: false (prevents SwiftShader compositor screenshot stalls)
     const gl = canvas.getContext('webgl2', {
       alpha: false,
       antialias: false,
       depth: false,
       powerPreference: 'high-performance',
-      preserveDrawingBuffer: true,
+      preserveDrawingBuffer: false,
     });
     if (!gl) return null;
 
@@ -227,9 +253,6 @@ export function initWebGlAmbientUnderlay(canvas: HTMLCanvasElement): WebGlAmbien
     const uGrainTex = gl.getUniformLocation(prog, 'uGrainTex');
     const uLutTex = gl.getUniformLocation(prog, 'uLutTex');
 
-    let lastKey = '';
-    let lastDrawSec = -10;
-
     return {
       triangles: cols * rows * 2,
       shaders: 1,
@@ -237,14 +260,8 @@ export function initWebGlAmbientUnderlay(canvas: HTMLCanvasElement): WebGlAmbien
       drawCalls: 12,
       isSwiftShader,
       render(simSec, isDark, modeIdx, cssW, cssH) {
-        const stateKey = `${isDark ? 1 : 0}:${modeIdx}:${Math.round(cssW)}:${Math.round(cssH)}`;
-        const needsRedraw =
-          stateKey !== lastKey || (!isSwiftShader && simSec - lastDrawSec >= 0.12);
-        if (!needsRedraw) return;
-        lastKey = stateKey;
-        lastDrawSec = simSec;
-
-        const maxDpr = isSwiftShader ? 0.75 : 1.5;
+        // Rule 9: swiftshaderMaxDpr = 1.0 for crisp edges + zero compositor overhead
+        const maxDpr = isSwiftShader ? 1.0 : 1.5;
         const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
         const w = Math.max(1, Math.floor(cssW * dpr));
         const h = Math.max(1, Math.floor(cssH * dpr));
