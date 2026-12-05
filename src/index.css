@@ -64,7 +64,6 @@ body {
   color: var(--text-primary);
   font-family: var(--font-sans);
   overflow-x: clip;
-  overscroll-behavior: contain;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

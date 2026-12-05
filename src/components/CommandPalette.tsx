@@ -65,7 +65,7 @@ export function CommandPalette({
       setQuery('');
       setCategoryFilter('all');
       setActiveIndex(0);
-      window.setTimeout(() => inputRef.current?.focus(), 20);
+      window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 20);
     }
   }, [open]);
 
@@ -198,7 +198,7 @@ export function CommandPalette({
     setQuery((prev) =>
       prev.trim().toLowerCase() === lowerTag ? '' : tag,
     );
-    inputRef.current?.focus();
+    inputRef.current?.focus({ preventScroll: true });
   };
 
   return (
@@ -264,7 +264,7 @@ export function CommandPalette({
                   data-testid={`palette-cat-${cat}`}
                   onClick={() => {
                     setCategoryFilter(cat);
-                    inputRef.current?.focus();
+                    inputRef.current?.focus({ preventScroll: true });
                   }}
                   className={`px-2.5 py-1 rounded-md font-mono-num text-[11px] font-semibold transition-colors cursor-pointer ${
                     active
