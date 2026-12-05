@@ -56,7 +56,11 @@ export default defineConfig({
             return 'workbench-deep';
           }
 
-          if (n.includes('/src/engines/') && !n.includes('urlPresetState')) {
+          if (
+            n.includes('/src/engines/') &&
+            !n.includes('urlPresetState') &&
+            !n.includes('workspacePrefs')
+          ) {
             return 'engines';
           }
         },
