@@ -45,12 +45,13 @@ export default defineConfig({
             return 'hero-workbench';
           }
 
-          // Route v5/v6/v7/v8 deep engine modules into lazy 'workbench-deep' (Windows-safe forward slashes)
+          // Route v5/v6/v7/v8/v9 deep engine modules into lazy 'workbench-deep' (Windows-safe forward slashes)
           if (
             (n.includes('/src/engines/v5/') ||
               n.includes('/src/engines/v6/') ||
               n.includes('/src/engines/v7/') ||
-              n.includes('/src/engines/v8/')) &&
+              n.includes('/src/engines/v8/') ||
+              n.includes('/src/engines/v9/')) &&
             !n.includes('workspacePrefs')
           ) {
             return 'workbench-deep';

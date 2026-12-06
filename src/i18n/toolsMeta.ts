@@ -38,7 +38,8 @@ export type ToolSlug =
   | 'jwt-oauth-pkce-lab'
   | 'b2b-contract-roi'
   | 'ai-agent-token-roi'
-  | 'arch-auditor';
+  | 'arch-auditor'
+  | 'chaos-slo-lab';
 
 export type ToolCategory = 'business' | 'engineering';
 export type ToolGroup = 'BUSINESS' | 'ENGINEERING';
@@ -115,6 +116,7 @@ const RAW_TOOLS: readonly ToolTuple[] = [
   ['b2b-contract-roi', '35', 0, 'Tính Lợi Nhuận SOW: Hourly vs Fixed vs Retainer', 'B2B SOW, Fixed-Bid & Retainer ROI Calc', 'Lợi Nhuận SOW B2B', 'B2B SOW & ROI', 'So sánh $/giờ thực, Buffer Scope Creep & Net USD/EUR/VNĐ', 'Hourly vs Fixed-Bid vs Retainer Yield, Creep & VN 2026 Tax', 'So sánh Hourly T&M, Fixed-Bid SOW và Retainer tháng kèm buffer rủi ro scope creep và thu nhập ròng USD/EUR/VNĐ sau thuế VN 2026.', 'Compare Hourly T&M vs Fixed-Bid SOW vs Retainer: effective hourly yield, scope-creep risk buffer & USD/EUR/VND net after VN 2026 tax.', 'SOW / Retainer|Scope Buffer|VN Tax 2026', 'sow contract retainer freelance agency b2b roi fx 2026'],
   ['ai-agent-token-roi', '36', 0, 'Kinh Tế Token AI Agent, Caching & Hòa Vốn vLLM', 'AI Agent Token Economics, Cache & vLLM ROI', 'Token AI & vLLM', 'AI Token & vLLM', 'Frontier API vs vLLM GPU, Prompt Cache & Multi-Step Loop', 'Frontier API vs Self-Hosted vLLM, Prompt Cache & Break-Even', 'Mô phỏng chi phí Multi-Agent RAG, tỷ lệ trúng Prompt Caching, độ sâu vòng lặp Agent và lưu lượng hòa vốn cụm GPU vLLM hàng tháng.', 'Model multi-step AI agent & RAG token economics, prompt caching ROI, and monthly break-even volume comparing Frontier APIs vs self-hosted vLLM.', 'Prompt Cache|vLLM vs API|Multi-Agent', 'ai llm agent token rag cache vllm finops roi gpu'],
   ['arch-auditor', '37', 1, 'Kiểm Toán Kiến Trúc SQL DDL + OpenAPI 3.1', 'SQL DDL + OpenAPI 3.1 Architecture Auditor', 'Kiểm Toán SQL+API', 'SQL + API Auditor', 'Quét FK thiếu Index, Hot-Lock 409, Redis Lua & FinOps $/tháng', 'Unindexed FKs, Hot-Lock 409, Redis Lua & Cloud FinOps $/mo', 'Phân tích AST SQL DDL + OpenAPI 3.1: sinh CREATE INDEX CONCURRENTLY, phát hiện bảng nóng thiếu row_version, tư vấn Redis Lua / 409 Conflict và tính FinOps $/tháng.', 'Deterministic SQL DDL & OpenAPI 3.1 AST auditor generating CREATE INDEX CONCURRENTLY SQL, hot-table row_version / Redis Lua 409 advisories, FinOps $/mo sizing & SplitMix32 export.', 'SQL + OpenAPI|Redis Lua 409|FinOps $/mo', 'sql ddl openapi auditor architecture index concurrently concurrency redis lua idempotency finops splitmix32 409 ast'],
+  ['chaos-slo-lab', '38', 1, 'Phòng Lab SRE Chaos, HDR Latency & SLO Burn-Rate', 'SRE Chaos, HDR Histogram & SLO Burn-Rate Lab', 'SRE Chaos & HDR SLO', 'Chaos & HDR SLO', 'Gil Tene HDR p50→p99.9, Burn-Rate 2x/6x/14.4x, MTTR & ?replay=', 'Gil Tene HDR p50→p99.9, 2x/6x/14.4x Burn-Rate, MTTR & ?replay=', 'Mô phỏng tiêm lỗi Chaos 4 chiều (mất gói, phân vùng mạng, nghẽn nhiệt, noisy neighbor) bằng Gil Tene HDR Histogram bit-exact (p50/p95/p99/p99.9), cảnh báo Google SRE 2x/6x/14.4x, MTTR và xuất mã ?replay= ký SHA-256.', 'Deterministic 4-vector SRE chaos injector with Gil Tene bitwise HDR latency histogram (p50/p95/p99/p99.9), Google SRE 2x/6x/14.4x burn-rate alerts, integer-ms MTTR, and WebCrypto SHA-256 signed ?replay= proof export.', 'HDR p99.9|2x/6x/14.4x|?replay= SHA256', 'chaos slo sre hdr histogram latency p99 p999 burnrate mttr error budget replay splitmix32'],
 ];
 
 export const TOOLS_META: readonly ToolMeta[] = RAW_TOOLS.map(

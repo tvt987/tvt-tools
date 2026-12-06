@@ -151,13 +151,13 @@ describe('v6.0 Upgraded Ctrl+K Command Palette — Fuzzy Search, Category/Tag Fi
   const allToolEntriesEn = TOOLS_META.map((tool) => buildToolPaletteEntry(tool, 'en'));
   const allToolEntriesVi = TOOLS_META.map((tool) => buildToolPaletteEntry(tool, 'vi'));
 
-  it('splits all 37 tools accurately into 21 ENGINEERING + 16 BUSINESS via category filters', () => {
+  it('splits all 38 tools accurately into 22 ENGINEERING + 16 BUSINESS via category filters', () => {
     const all = filterAndRankPaletteEntries(allToolEntriesEn, '', 'all');
     const eng = filterAndRankPaletteEntries(allToolEntriesEn, '', 'engineering');
     const biz = filterAndRankPaletteEntries(allToolEntriesEn, '', 'business');
 
-    expect(all).toHaveLength(37);
-    expect(eng).toHaveLength(21);
+    expect(all).toHaveLength(38);
+    expect(eng).toHaveLength(22);
     expect(biz).toHaveLength(16);
   });
 

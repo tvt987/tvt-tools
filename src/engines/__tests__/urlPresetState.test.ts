@@ -11,8 +11,8 @@ import {
 } from '../urlPresetState';
 
 describe('Shareable URL State & Legacy Hash Route Compatibility', () => {
-  it('parses all 37 canonical #/<slug> routes cleanly', () => {
-    expect(TOOLS_META).toHaveLength(37);
+  it('parses all 38 canonical #/<slug> routes cleanly', () => {
+    expect(TOOLS_META).toHaveLength(38);
     for (const tool of TOOLS_META) {
       const parsed = parseHashRoute(`#/${tool.slug}`);
       expect(parsed.slug).toBe(tool.slug);
@@ -41,11 +41,11 @@ describe('Shareable URL State & Legacy Hash Route Compatibility', () => {
     expect(p4.canonicalHash).toBe('#/meeting-tz-overlap');
   });
 
-  it('has exact expected category and group counts (16 BUSINESS, 21 ENGINEERING)', () => {
+  it('has exact expected category and group counts (16 BUSINESS, 22 ENGINEERING)', () => {
     const biz = TOOLS_META.filter((m) => m.category === 'business');
     const eng = TOOLS_META.filter((m) => m.category === 'engineering');
     expect(biz).toHaveLength(16);
-    expect(eng).toHaveLength(21);
+    expect(eng).toHaveLength(22);
     for (const m of biz) expect(m.group).toBe('BUSINESS');
     for (const m of eng) expect(m.group).toBe('ENGINEERING');
     expect(biz.some((m) => m.slug === 'vn-bhxh-si-2026')).toBe(true);
@@ -57,6 +57,7 @@ describe('Shareable URL State & Legacy Hash Route Compatibility', () => {
     expect(eng.some((m) => m.slug === 'openapi-mock-studio')).toBe(true);
     expect(eng.some((m) => m.slug === 'jwt-oauth-pkce-lab')).toBe(true);
     expect(eng.some((m) => m.slug === 'arch-auditor')).toBe(true);
+    expect(eng.some((m) => m.slug === 'chaos-slo-lab')).toBe(true);
   });
 
   it('accepts legacy #/tool/<slug> aliases cleanly and normalizes canonicalHash', () => {

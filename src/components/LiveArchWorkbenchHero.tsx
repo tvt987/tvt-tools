@@ -466,7 +466,7 @@ export default function LiveArchWorkbenchHero({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-3.5 py-2 sm:px-4">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="rounded bg-[var(--accent-amber-soft)] px-2 py-0.5 font-mono-num text-[10px] font-extrabold text-accent-amber">
-            v8.0 LIVE BENCH
+            v9.0 LIVE BENCH
           </span>
           <span
             data-testid="bench-fps-badge"
@@ -691,10 +691,13 @@ export default function LiveArchWorkbenchHero({
                 </div>
 
                 {erdPlan.recommendedDdl.length > 0 ? (
-                  <pre className="overflow-x-auto whitespace-pre rounded-lg border border-red-500/30 bg-[#0b101b] p-2 font-mono-num text-[9.5px] leading-relaxed text-amber-300">
+                  <pre
+                    data-testid="erd-remediation-sql"
+                    className="overflow-x-auto whitespace-pre rounded-lg border border-red-500/30 bg-[#0b101b] p-2 font-mono-num text-[9.5px] leading-relaxed text-amber-300"
+                  >
                     {erdPlan.recommendedDdl[0]
                       .replace(/^CREATE INDEX CONCURRENTLY\s+/, 'CREATE INDEX CONCURRENTLY\n  ')
-                      .replace(/\s+ON\s+/, '\n  ON ')}
+                      .replace(/\s+ON\s+([a-zA-Z0-9_]+)\(([^)]+)\);?$/, '\n  ON $1\n  ($2);')}
                   </pre>
                 ) : (
                   <div className="flex items-center gap-1.5 rounded-lg border border-emerald-600/30 bg-[var(--accent-emerald-soft)] px-2.5 py-2 font-mono-num text-[10px] font-semibold text-accent-emerald">

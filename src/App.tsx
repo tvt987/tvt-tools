@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, startTransition, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import {
   TOOLS_META,
   getToolBySlug,
@@ -85,6 +85,7 @@ const JwtOauthPkceLabTool = lazy(() => import('./tools/JwtOauthPkceLabTool').the
 const B2bContractRoiTool = lazy(() => import('./tools/B2bContractRoiTool').then((m) => ({ default: m.B2bContractRoiTool })));
 const AiAgentTokenRoiTool = lazy(() => import('./tools/AiAgentTokenRoiTool').then((m) => ({ default: m.AiAgentTokenRoiTool })));
 const StructuralArchAuditorTool = lazy(() => import('./tools/StructuralArchAuditorTool').then((m) => ({ default: m.StructuralArchAuditorTool })));
+const ChaosSloLabTool = lazy(() => import('./tools/ChaosSloLabTool').then((m) => ({ default: m.ChaosSloLabTool })));
 
 const CLS_UTIL_BTN =
   'rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] transition-colors cursor-pointer';
@@ -128,7 +129,25 @@ function ToolLoadingFallback({ lang }: { lang: Lang }) {
 }
 
 export function App() {
-  const [route, setRoute] = useState<ParsedHashRoute>(() => parseHashRoute());
+  const [route, setRoute] = useState<ParsedHashRoute>(() => {
+    const initial = parseHashRoute();
+    if (initial.slug === null && typeof window !== 'undefined' && window.location.search) {
+      try {
+        const replay = new URLSearchParams(window.location.search).get('replay')?.trim();
+        if (replay) {
+          return {
+            slug: 'chaos-slo-lab',
+            params: { replay },
+            isLegacyAlias: false,
+            canonicalHash: buildShareableHash('chaos-slo-lab', { replay }),
+          };
+        }
+      } catch {
+        // ignore malformed query string
+      }
+    }
+    return initial;
+  });
   const [theme, setTheme] = useState<Theme>(() => readPref('tvt-tools-theme', 'light', 'dark', 'dark'));
   const [lang, setLang] = useState<Lang>(() => readPref('tvt-tools-lang', 'vi', 'en', 'vi'));
   const [pinnedSlugs, setPinnedSlugs] = useState<ToolSlug[]>(() => loadPinnedFavorites());
@@ -301,17 +320,20 @@ export function App() {
     [recentSlugs],
   );
 
+  const deferredHubSearch = useDeferredValue(hubSearch);
+  const deferredHubCategory = useDeferredValue(hubCategory);
+
   const filteredHubTools = useMemo(() => {
-    const q = hubSearch.trim().toLowerCase();
+    const q = deferredHubSearch.trim().toLowerCase();
     return TOOLS_META.filter((tool) => {
-      if (hubCategory === 'pinned' && !pinnedSet.has(tool.slug)) return false;
-      if (hubCategory !== 'all' && hubCategory !== 'pinned' && tool.category !== hubCategory) return false;
+      if (deferredHubCategory === 'pinned' && !pinnedSet.has(tool.slug)) return false;
+      if (deferredHubCategory !== 'all' && deferredHubCategory !== 'pinned' && tool.category !== deferredHubCategory) return false;
       if (!q) return true;
       return `${tool.slug} ${tool.nameVi} ${tool.nameEn} ${tool.descVi} ${tool.descEn} ${tool.keywords.join(' ')}`
         .toLowerCase()
         .includes(q);
     });
-  }, [hubCategory, hubSearch, pinnedSet]);
+  }, [deferredHubCategory, deferredHubSearch, pinnedSet]);
 
   const renderActiveTool = () => {
     const rp = { lang, routeParams, onUpdateRouteParams: updateRouteParams };
@@ -353,6 +375,7 @@ export function App() {
       case 'b2b-contract-roi': return <B2bContractRoiTool lang={lang} />;
       case 'ai-agent-token-roi': return <AiAgentTokenRoiTool lang={lang} />;
       case 'arch-auditor': return <StructuralArchAuditorTool {...rp} />;
+      case 'chaos-slo-lab': return <ChaosSloLabTool {...rp} />;
       default: return null;
     }
   };
@@ -435,7 +458,7 @@ export function App() {
             <div className="font-display text-sm font-bold tracking-tight text-[var(--text-primary)] leading-none">
               TVT PRO TOOLS
             </div>
-            <div className="font-mono-num text-[10px] text-[var(--text-muted)] mt-0.5">37 ENGINES · v8.0</div>
+            <div className="font-mono-num text-[10px] text-[var(--text-muted)] mt-0.5">38 ENGINES · v9.0</div>
           </div>
         </button>
         {isMobile && (
@@ -462,7 +485,7 @@ export function App() {
             }`}
           >
             <IconGrid className="w-4 h-4 shrink-0" />
-            <span className="whitespace-nowrap">{t(lang, 'Tổng Quan 37 Công Cụ', 'Suite Overview (37)')}</span>
+            <span className="whitespace-nowrap">{t(lang, 'Tổng Quan 38 Công Cụ', 'Suite Overview (38)')}</span>
           </button>
         </div>
 
@@ -662,34 +685,42 @@ export function App() {
               >
                 <div className="flex flex-wrap items-center gap-2 min-w-0">
                   <span className="inline-flex items-center px-2 py-0.5 rounded-md border border-amber-700/30 dark:border-amber-500/35 bg-[var(--accent-amber-soft)] font-mono-num text-[10.5px] font-extrabold text-accent-amber uppercase tracking-wider shrink-0">
-                    TVT PRO TOOLS v8.0
+                    TVT PRO TOOLS v9.0
                   </span>
                   <h1 className="font-display text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)]">
                     {t(
                       lang,
-                      '37 Công Cụ Kỹ Thuật & Kinh Doanh Zero-Server',
-                      '37 Local Client-Side Engineering & Business Engines',
+                      '38 Công Cụ Kỹ Thuật & Kinh Doanh Zero-Server',
+                      '38 Local Client-Side Engineering & Business Engines',
                     )}
                   </h1>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0 lg:shrink-0 font-mono-num text-[11px]">
                   <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 px-2 py-1 font-semibold text-accent-amber">
-                    37 Local Engines
+                    38 Local Engines
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-md border border-emerald-600/30 bg-[var(--accent-emerald-soft)] px-2 py-1 font-semibold text-accent-emerald">
                     0 KB Cloud
                   </span>
-                  <span className="hidden xl:inline-flex items-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 px-2 py-1 text-[var(--text-secondary)]">
-                    21 Eng · 16 Biz
+                  <span className="hidden 2xl:inline-flex items-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 px-2 py-1 text-[var(--text-secondary)]">
+                    22 Eng · 16 Biz
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => navigateToTool('chaos-slo-lab')}
+                    data-testid="launch-tool-38-pill"
+                    className="inline-flex items-center gap-1 rounded-md border border-cyan-500/40 bg-[var(--accent-cyan-soft)] px-2 py-1 font-bold text-accent-cyan hover:border-cyan-400 transition-colors cursor-pointer"
+                  >
+                    #38 Chaos SLO
+                  </button>
                   <button
                     type="button"
                     onClick={() => navigateToTool('arch-auditor')}
                     data-testid="launch-tool-37-pill"
-                    className="inline-flex items-center gap-1 rounded-md border border-cyan-500/40 bg-[var(--accent-cyan-soft)] px-2 py-1 font-bold text-accent-cyan hover:border-cyan-400 transition-colors cursor-pointer"
+                    className="hidden xl:inline-flex items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)]/95 px-2 py-1 font-bold text-[var(--text-primary)] hover:border-cyan-400 transition-colors cursor-pointer"
                   >
-                    #37 Arch Auditor
+                    #37 Auditor
                   </button>
                   <button
                     type="button"
@@ -725,7 +756,7 @@ export function App() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <SegmentedTabs<'all' | 'pinned' | ToolCategory>
                   value={hubCategory}
-                  onChange={setHubCategory}
+                  onChange={(cat) => startTransition(() => setHubCategory(cat))}
                   options={[
                     { value: 'all', label: t(lang, `Tất cả (${TOOLS_META.length})`, `All (${TOOLS_META.length})`) },
                     { value: 'business', label: t(lang, `Kinh doanh (${businessTools.length})`, `Business (${businessTools.length})`) },
@@ -734,13 +765,13 @@ export function App() {
                   ]}
                 />
 
-                <div className="relative w-full sm:w-72">
+                <div className="relative w-full sm:w-80">
                   <IconSearch className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={hubSearch}
                     onChange={(e) => setHubSearch(e.target.value)}
-                    placeholder={t(lang, 'Lọc 37 công cụ (sql, openapi, k8s...)', 'Filter 37 tools (sql, openapi, k8s...)')}
+                    placeholder={t(lang, 'Lọc 38 công cụ (sql, openapi, k8s...)', 'Filter 38 tools (sql, openapi, k8s...)')}
                     className="input-pro w-full rounded-lg pl-9 pr-3 py-2 text-xs"
                   />
                 </div>

@@ -263,6 +263,7 @@ export const IconOauthKey = mkPath('M12 3 4.5 6.2v5.3c0 5 3.2 8.4 7.5 9.8 4.3-1.
 export const IconContractSow = mkPath('M6 3h9l4 4v14H6V3zm9 0v4h4M9 11h6M9 15h6M9 18.5h4');
 export const IconAiToken = mkPath('M12 3v3M12 18v3M3 12h3M18 12h3M6.5 6.5l2 2M15.5 15.5l2 2M17.5 6.5l-2 2M8.5 15.5l-2 2M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z');
 export const IconArchAuditor = mkPath('M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3H4V6zm0 5h7v9H6a2 2 0 0 1-2-2v-7zm9 0h7v7a2 2 0 0 1-2 2h-5v-9zm2.5 3.5 1.5 1.5 2.5-2.5');
+export const IconChaosSlo = mkPath('M3 19h18M5 16v-4M9.5 16V9M14 16V5M18.5 16v-7M4 8l4.5-2 4.5 3 6-4');
 
 export function ToolIcon({ slug, className = 'w-4 h-4' }: { slug: ToolSlug; className?: string }) {
   switch (slug) {
@@ -303,5 +304,6 @@ export function ToolIcon({ slug, className = 'w-4 h-4' }: { slug: ToolSlug; clas
     case 'b2b-contract-roi': return <IconContractSow className={className} />;
     case 'ai-agent-token-roi': return <IconAiToken className={className} />;
     case 'arch-auditor': return <IconArchAuditor className={className} />;
+    case 'chaos-slo-lab': return <IconChaosSlo className={className} />;
   }
 }

@@ -252,13 +252,14 @@ describe('v7.0 36-Tool Routing, Palette, Pinning, Lazy-Chunking & Zero-Dingbat G
     expect(filterAndRankPaletteEntries(entriesEn, 'mermaid', 'engineering')[0].entry.slug).toBe('mermaid-arch-studio');
   });
 
-  it('routes v5/v6/v7/v8 engines into lazy workbench-deep with Windows-safe path normalization in vite.config.ts', () => {
+  it('routes v5/v6/v7/v8/v9 engines into lazy workbench-deep with Windows-safe path normalization in vite.config.ts', () => {
     const viteCfg = readFileSync(join(ROOT_DIR, 'vite.config.ts'), 'utf8');
     expect(viteCfg).toContain("id.split('\\\\').join('/')");
     expect(viteCfg).toContain("'/src/engines/v5/'");
     expect(viteCfg).toContain("'/src/engines/v6/'");
     expect(viteCfg).toContain("'/src/engines/v7/'");
     expect(viteCfg).toContain("'/src/engines/v8/'");
+    expect(viteCfg).toContain("'/src/engines/v9/'");
     expect(viteCfg).toContain("'workbench-deep'");
   });
 

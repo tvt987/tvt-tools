@@ -414,7 +414,7 @@ export function StructuralArchAuditorTool({
                     />
                   </div>
 
-                  <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-[var(--border-hairline)] bg-[#0b101b] p-2.5 font-mono-num text-[11px] text-amber-300">
+                  <pre className="overflow-x-auto whitespace-pre rounded-lg border border-[var(--border-hairline)] bg-[#0b101b] p-2.5 font-mono-num text-[11px] text-amber-300">
                     {finding.remediationSqlOrSpec}
                   </pre>
 
@@ -467,7 +467,7 @@ export function StructuralArchAuditorTool({
           >
             <pre
               data-testid="auditor-remediation-sql"
-              className="overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-[var(--border-hairline)] bg-[#0b101b] p-3 font-mono-num text-[11px] leading-relaxed text-emerald-300"
+              className="overflow-x-auto whitespace-pre rounded-lg border border-[var(--border-hairline)] bg-[#0b101b] p-3 font-mono-num text-[11px] leading-relaxed text-emerald-300"
             >
               {sqlRemediation}
             </pre>
@@ -491,7 +491,7 @@ export function StructuralArchAuditorTool({
                   `Detected ${hotTableNames.length} hot-contention table(s) (${hotTableNames.join(', ') || 'none'}). Pair an atomic Redis Lua pre-gate with SQL optimistic WHERE row_version = @expected returning HTTP 409 Conflict to eliminate double-spending at 5,000+ RPS.`,
                 )}
               </div>
-              <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-[var(--border-hairline)] bg-[#0b101b] p-3 font-mono-num text-[11px] leading-relaxed text-cyan-300">
+              <pre className="overflow-x-auto whitespace-pre rounded-lg border border-[var(--border-hairline)] bg-[#0b101b] p-3 font-mono-num text-[11px] leading-relaxed text-cyan-300">
                 {redisLuaSnippet}
               </pre>
             </div>

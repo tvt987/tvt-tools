@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { TOOLS_META, t, type Lang, type Theme, type ToolSlug } from '../i18n/toolsMeta';
 import {
   buildToolPaletteEntry,
@@ -90,12 +90,12 @@ export function CommandPalette({
     const sysEntries: ExecutablePaletteEntry[] = [
       {
         id: 'sys-overview',
-        label: t(lang, 'Tổng quan Bộ Công Cụ (37 Engines)', 'Suite Overview Hub (37 Engines)'),
+        label: t(lang, 'Tổng quan Bộ Công Cụ (38 Engines)', 'Suite Overview Hub (38 Engines)'),
         hint: '#/',
         group: t(lang, 'Hệ thống', 'Workspace'),
         badges: ['HUB'],
         keywords: ['overview', 'hub', 'home', 'dashboard', 'tong quan'],
-        searchFields: ['overview', 'hub', 'home', 'dashboard', 'tong quan', '37 engines'],
+        searchFields: ['overview', 'hub', 'home', 'dashboard', 'tong quan', '38 engines'],
         action: () => {
           onGoHome();
           onClose();
@@ -135,21 +135,23 @@ export function CommandPalette({
     return [...toolEntries, ...sysEntries];
   }, [lang, theme, onSelectTool, onGoHome, onToggleLang, onToggleTheme, onClose]);
 
+  const deferredQuery = useDeferredValue(query);
+
   const ranked = useMemo(
     () =>
       filterAndRankPaletteEntries(
         allEntries,
-        query,
+        deferredQuery,
         categoryFilter,
         pinnedSlugs,
         recentSlugs,
       ),
-    [allEntries, query, categoryFilter, pinnedSlugs, recentSlugs],
+    [allEntries, deferredQuery, categoryFilter, pinnedSlugs, recentSlugs],
   );
 
   useEffect(() => {
     setActiveIndex(0);
-  }, [query, categoryFilter]);
+  }, [deferredQuery, categoryFilter]);
 
   useEffect(() => {
     const el = itemRefs.current[activeIndex];
@@ -225,8 +227,8 @@ export function CommandPalette({
             data-testid="command-palette-input"
             placeholder={t(
               lang,
-              'Tìm mờ 37 công cụ (VD: auditor, openapi, k8s, mermaid, pkce, @eng, @biz, #owasp)...',
-              'Fuzzy search 37 engines (e.g. auditor, openapi, k8s, mermaid, pkce, @eng, @biz, #owasp)...',
+              'Tìm mờ 38 công cụ (VD: chaos, slo, auditor, openapi, k8s, @eng, @biz)...',
+              'Fuzzy search 38 engines (e.g. chaos, slo, auditor, openapi, k8s, @eng, @biz)...',
             )}
             className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
@@ -263,7 +265,7 @@ export function CommandPalette({
                   aria-selected={active}
                   data-testid={`palette-cat-${cat}`}
                   onClick={() => {
-                    setCategoryFilter(cat);
+                    startTransition(() => setCategoryFilter(cat));
                     inputRef.current?.focus({ preventScroll: true });
                   }}
                   className={`px-2.5 py-1 rounded-md font-mono-num text-[11px] font-semibold transition-colors cursor-pointer ${
@@ -409,7 +411,7 @@ export function CommandPalette({
         {/* Keyboard Hints Footer */}
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-[11px] font-mono-num text-[var(--text-muted)] hairline-t bg-[var(--bg-elevated)]/60">
           <span>↑↓ Navigate · Tab Filter · ↵ Open · Esc Close</span>
-          <span>TVT PRO TOOLS v8.0</span>
+          <span>TVT PRO TOOLS v9.0</span>
         </div>
       </div>
     </div>
