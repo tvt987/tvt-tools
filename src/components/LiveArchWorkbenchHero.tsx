@@ -691,8 +691,10 @@ export default function LiveArchWorkbenchHero({
                 </div>
 
                 {erdPlan.recommendedDdl.length > 0 ? (
-                  <pre className="whitespace-pre-wrap break-all rounded-lg border border-red-500/30 bg-[#0b101b] p-2 font-mono-num text-[9.5px] leading-relaxed text-amber-300">
-                    {erdPlan.recommendedDdl[0]}
+                  <pre className="overflow-x-auto whitespace-pre rounded-lg border border-red-500/30 bg-[#0b101b] p-2 font-mono-num text-[9.5px] leading-relaxed text-amber-300">
+                    {erdPlan.recommendedDdl[0]
+                      .replace(/^CREATE INDEX CONCURRENTLY\s+/, 'CREATE INDEX CONCURRENTLY\n  ')
+                      .replace(/\s+ON\s+/, '\n  ON ')}
                   </pre>
                 ) : (
                   <div className="flex items-center gap-1.5 rounded-lg border border-emerald-600/30 bg-[var(--accent-emerald-soft)] px-2.5 py-2 font-mono-num text-[10px] font-semibold text-accent-emerald">

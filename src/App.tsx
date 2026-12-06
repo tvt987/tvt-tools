@@ -740,7 +740,7 @@ export function App() {
                     type="text"
                     value={hubSearch}
                     onChange={(e) => setHubSearch(e.target.value)}
-                    placeholder={t(lang, 'Lọc 37 công cụ (auditor, openapi, k8s, mermaid, pkce, vllm)...', 'Filter 37 engines (auditor, openapi, k8s, mermaid, pkce, vllm)...')}
+                    placeholder={t(lang, 'Lọc 37 công cụ (sql, openapi, k8s...)', 'Filter 37 tools (sql, openapi, k8s...)')}
                     className="input-pro w-full rounded-lg pl-9 pr-3 py-2 text-xs"
                   />
                 </div>
